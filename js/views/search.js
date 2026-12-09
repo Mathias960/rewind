@@ -1,5 +1,8 @@
+const VALID_TYPES = ['', 'film', 'series', 'anime', 'book', 'music'];
+
 export function renderSearch() {
-  const urlType = new URLSearchParams(location.hash.split('?')[1] || '').get('type') || '';
+  const raw = new URLSearchParams(location.hash.split('?')[1] || '').get('type') || '';
+  const urlType = VALID_TYPES.includes(raw) ? raw : '';
   return `
   <div class="search-wrap">
     <div class="search-header">

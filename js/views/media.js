@@ -1,5 +1,5 @@
 import { currentUser } from '../auth.js';
-import { fetchMedia } from '../api/tmdb.js';
+import { fetchMedia } from '../api/index.js';
 import { esc } from '../router.js';
 
 const STATUS_OPTIONS = {

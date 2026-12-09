@@ -167,26 +167,39 @@ function bindMedia(view) {
 function bindSearch(view) {
   const input = view.querySelector('#searchInput');
   const results = view.querySelector('#searchResults');
+  const typeHidden = view.querySelector('#searchTypeFilter');
+
+  view.querySelectorAll('[data-search-type-btn]').forEach(btn => {
+    btn.onclick = () => {
+      view.querySelectorAll('[data-search-type-btn]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (typeHidden) typeHidden.value = btn.dataset.searchTypeBtn;
+      input?.dispatchEvent(new Event('input'));
+    };
+  });
+
   let timer;
   input?.addEventListener('input', () => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       const q = input.value.trim();
       if (q.length < 2) { results.innerHTML = ''; return; }
-      const { search } = await import('./api/tmdb.js');
-      const items = await search(q);
-      results.innerHTML = items.map(item => `
-        <a href="#/m/${item.type}/${item.id}" class="search-card">
+      const { search } = await import('./api/index.js');
+      const typeFilter = typeHidden?.value || '';
+      results.innerHTML = '<p style="color:var(--muted);padding:16px">Searching…</p>';
+      const items = await search(q, typeFilter);
+      results.innerHTML = items.length ? items.map(item => `
+        <a href="#/m/${esc(item.type)}/${esc(String(item.id))}" class="search-card">
           <div class="poster-wrap">
             ${item.poster
-              ? `<img src="${esc(item.poster)}" alt="" loading="lazy">`
+              ? `<img src="${esc(item.poster)}" alt="" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\"no-poster\\">◎</div>'">`
               : `<div class="no-poster">◎</div>`}
           </div>
           <div class="card-info">
             <b>${esc(item.title)}</b>
             <span>${[item.year, esc(item.type)].filter(Boolean).join(' · ')}</span>
           </div>
-        </a>`).join('');
+        </a>`).join('') : '<p style="color:var(--muted);padding:16px">No results.</p>';
     }, 300);
   });
 }

@@ -1,5 +1,5 @@
 import { currentUser } from '../auth.js';
-import { trending, hasKey } from '../api/tmdb.js';
+import { catalog } from '../api/index.js';
 import { esc } from '../router.js';
 
 export async function renderHome() {
@@ -14,7 +14,7 @@ export async function renderHome() {
       .select('*')
       .eq('id', currentUser.id)
       .single(),
-    hasKey() ? trending() : Promise.resolve([]),
+    catalog(''),
   ]);
 
   const username = profile?.username || currentUser.id;
@@ -47,11 +47,6 @@ export async function renderHome() {
                 <span>${[item.year, esc(item.type)].filter(Boolean).join(' · ')}</span>
               </div>
             </a>`).join('')}
-        </div>
-      ` : !hasKey() ? `
-        <div class="no-key-banner" style="margin-top:32px">
-          <h3>Add your TMDB key</h3>
-          <p>Get a free key at <a href="https://www.themoviedb.org/signup" target="_blank">themoviedb.org</a> and add it to <code>js/config.js</code> to browse films, series and anime.</p>
         </div>
       ` : ''}
     </div>

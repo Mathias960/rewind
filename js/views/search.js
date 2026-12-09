@@ -5,8 +5,9 @@ export function renderSearch() {
     <div class="search-header">
       <h2>Search</h2>
       <div class="type-tabs">
-        ${['','film','series','anime','game','book','music'].map(t => `
-          <button class="type-tab${urlType === t ? ' active' : ''}" data-type="${t}">${t || 'All'}</button>`).join('')}
+        ${['','film','series','anime','book','music'].map(t => `
+          <button class="type-tab${urlType === t ? ' active' : ''}" data-type="${t}" data-search-type-btn="${t}">${t || 'All'}</button>`).join('')}
+        <input type="hidden" id="searchTypeFilter" data-search-type value="${urlType}">
       </div>
     </div>
     <div class="search-box-wrap">

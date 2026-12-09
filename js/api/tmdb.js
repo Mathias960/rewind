@@ -72,7 +72,7 @@ async function fetchGame(id) {
   };
 }
 
-async function fetchBook(id) {
+export async function fetchBook(id) {
   const r = await fetch(`https://openlibrary.org/works/${id}.json`);
   if (!r.ok) return null;
   const data = await r.json();

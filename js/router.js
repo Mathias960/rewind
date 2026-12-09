@@ -192,7 +192,7 @@ function bindSearch(view) {
         <a href="#/m/${esc(item.type)}/${esc(String(item.id))}" class="search-card">
           <div class="poster-wrap">
             ${item.poster
-              ? `<img src="${esc(item.poster)}" alt="" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\"no-poster\\">◎</div>'">`
+              ? `<img src="${esc(item.poster)}" alt="" loading="lazy">`
               : `<div class="no-poster">◎</div>`}
           </div>
           <div class="card-info">

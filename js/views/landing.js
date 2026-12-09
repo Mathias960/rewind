@@ -25,7 +25,7 @@ export function renderLanding() {
 
         <div id="registerPanel" class="auth-panel" hidden>
           <form id="registerForm" class="auth-form" autocomplete="on">
-            <input name="username" type="text" placeholder="Username" required pattern="[a-z0-9_]{2,24}" title="2–24 lowercase letters, numbers or _">
+            <input name="username" type="text" placeholder="Username" required pattern="[a-z0-9_]{2,24}" title="2–24 chars: letters, numbers or _" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')">
             <input name="email" type="email" placeholder="Email" required autocomplete="email">
             <input name="password" type="password" placeholder="Password (8+ chars)" required minlength="8" autocomplete="new-password">
             <button type="submit">Create account</button>

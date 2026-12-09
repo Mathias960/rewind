@@ -179,8 +179,8 @@ function bindSearch(view) {
   const results = view.querySelector('#searchResults');
   const typeHidden = view.querySelector('#searchTypeFilter');
 
-  function cardHtml(item) {
-    return `<a href="#/m/${esc(item.type)}/${esc(String(item.id))}" class="search-card">
+  function cardHtml(item, i) {
+    return `<a href="#/m/${esc(item.type)}/${esc(String(item.id))}" class="search-card" style="animation-delay:${i * 0.04}s">
       <div class="poster-wrap">
         ${item.poster ? `<img src="${esc(item.poster)}" alt="" loading="lazy">` : `<div class="no-poster">◎</div>`}
         <span class="card-type">${esc(item.type)}</span>
@@ -192,12 +192,18 @@ function bindSearch(view) {
     </a>`;
   }
 
+  function skeleton(n = 12) {
+    return `<div class="skeleton-grid">${Array.from({length: n}, () =>
+      `<div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-info"></div></div>`
+    ).join('')}</div>`;
+  }
+
   function showCards(items) {
-    results.innerHTML = items.length ? items.map(cardHtml).join('') : '<p class="search-status">No results.</p>';
+    results.innerHTML = items.length ? items.map((item, i) => cardHtml(item, i)).join('') : '<p class="search-status">No results.</p>';
   }
 
   async function loadTrending(type) {
-    results.innerHTML = '<p class="search-status">Loading…</p>';
+    results.innerHTML = skeleton(16);
     const { catalog } = await import('./api/index.js');
     const items = await catalog(type);
     if (!input.value.trim()) showCards(items);
@@ -222,7 +228,7 @@ function bindSearch(view) {
     const q = input.value.trim();
     if (q.length < 2) { loadTrending(typeHidden?.value || ''); return; }
     timer = setTimeout(async () => {
-      results.innerHTML = '<p class="search-status">Searching…</p>';
+      results.innerHTML = skeleton(12);
       const { search } = await import('./api/index.js');
       const items = await search(q, typeHidden?.value || '');
       showCards(items);

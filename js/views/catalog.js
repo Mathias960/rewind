@@ -13,6 +13,8 @@ const TABS = [
 export async function renderCatalog(type = '') {
   const items = await catalog(type);
   const label = TABS.find(t => t.id === type)?.label || 'Trending';
+  const featured = items[0];
+  const rest = items.slice(1);
 
   return `
   <div class="catalog-wrap">
@@ -22,7 +24,21 @@ export async function renderCatalog(type = '') {
         ${TABS.map(t => `<button class="type-tab${type === t.id ? ' active' : ''}" data-type="${t.id}">${t.label}</button>`).join('')}
       </div>
     </div>
-    ${items.length ? `
+
+    ${featured?.poster ? `
+    <a href="#/m/${esc(featured.type)}/${esc(String(featured.id))}" class="catalog-featured"
+       style="background-image:url('${esc(featured.poster.replace('/w300/', '/w780/'))}')">
+      <div class="catalog-featured-info">
+        <span class="catalog-featured-label">${esc(featured.type)}</span>
+        <div class="catalog-featured-title">${esc(featured.title)}</div>
+        <div class="catalog-featured-meta">${featured.year || ''}</div>
+      </div>
+    </a>` : ''}
+
+    ${rest.length ? `
+    <div class="catalog-grid">
+      ${rest.map(item => posterCard(item)).join('')}
+    </div>` : items.length && !featured?.poster ? `
     <div class="catalog-grid">
       ${items.map(item => posterCard(item)).join('')}
     </div>` : `<div class="empty-feed"><p class="empty-title">Nothing found</p><p class="empty-sub">Try a different category.</p></div>`}

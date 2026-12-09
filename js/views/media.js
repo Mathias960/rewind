@@ -42,7 +42,7 @@ export async function renderMedia(type, id) {
         <div class="media-meta">
           <div class="media-type-badge">${esc(type)}</div>
           <h1 class="media-title">${esc(media.title)}</h1>
-          <div class="media-sub">${[media.year, media.genre, media.runtime].filter(Boolean).join(' · ')}</div>
+          <div class="media-sub">${[media.year, media.genre, media.runtime].filter(Boolean).map(esc).join(' · ')}</div>
           ${media.overview ? `<p class="media-overview">${esc(media.overview)}</p>` : ''}
         </div>
       </div>

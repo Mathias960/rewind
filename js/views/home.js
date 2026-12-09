@@ -59,7 +59,8 @@ function feedCard(e) {
 }
 
 function verbLabel(status) {
-  return { watched: 'watched', watching: 'watching', want: 'wants to watch', dropped: 'dropped', playing: 'playing', played: 'played', reading: 'reading', read: 'read', listening: 'listening', listened: 'listened' }[status] || status;
+  const m = { watched: 'watched', watching: 'watching', want: 'wants to watch', dropped: 'dropped', playing: 'playing', played: 'played', reading: 'reading', read: 'read', listening: 'listening', listened: 'listened' };
+  return m[status] || esc(status || '');
 }
 
 function timeAgo(iso) {

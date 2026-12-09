@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dossier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="loader" class="loader-screen">
+      <div class="loader-logo">DOSSIER</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+    import { SUPABASE_URL, SUPABASE_ANON_KEY } from './js/config.js';
+    import { initRouter } from './js/router.js';
+    import { initAuth } from './js/auth.js';
+
+    window.supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    await initAuth();
+    await initRouter();
+
+    document.getElementById('loader').remove();
+  </script>
+</body>
+</html>

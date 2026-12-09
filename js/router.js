@@ -1,0 +1,192 @@
+import { currentUser } from './auth.js';
+import { renderLanding } from './views/landing.js';
+import { renderHome } from './views/home.js';
+import { renderProfile } from './views/profile.js';
+import { renderMedia } from './views/media.js';
+import { renderSearch } from './views/search.js';
+import { renderDiary } from './views/diary.js';
+import { renderNav } from './views/nav.js';
+
+const app = document.getElementById('app');
+
+function getRoute() {
+  const hash = location.hash.slice(1) || '/';
+  const parts = hash.split('/').filter(Boolean);
+  return { path: hash, parts };
+}
+
+async function route() {
+  const { path, parts } = getRoute();
+
+  if (!currentUser && path !== '/') {
+    location.hash = '#/';
+    return;
+  }
+
+  // Persistent nav for logged-in users
+  let navEl = document.getElementById('dossier-nav');
+  if (currentUser && !navEl) {
+    navEl = document.createElement('div');
+    navEl.id = 'dossier-nav';
+    document.body.prepend(navEl);
+    navEl.innerHTML = renderNav();
+    bindNav(navEl);
+  } else if (!currentUser && navEl) {
+    navEl.remove();
+  }
+
+  let view = document.getElementById('view');
+  if (!view) {
+    view = document.createElement('main');
+    view.id = 'view';
+    app.innerHTML = '';
+    app.append(view);
+  }
+
+  view.innerHTML = '';
+  view.className = 'view';
+
+  if (!currentUser || path === '/') {
+    document.body.className = 'landing';
+    view.innerHTML = renderLanding();
+    bindLanding(view);
+    return;
+  }
+
+  document.body.className = '';
+
+  if (path === '/home') {
+    view.innerHTML = await renderHome();
+  } else if (parts[0] === 'u' && parts[1]) {
+    view.innerHTML = await renderProfile(parts[1]);
+    bindProfile(view);
+  } else if (parts[0] === 'm' && parts[1] && parts[2]) {
+    view.innerHTML = await renderMedia(parts[1], parts[2]);
+    bindMedia(view);
+  } else if (path === '/search') {
+    view.innerHTML = renderSearch();
+    bindSearch(view);
+  } else if (path === '/diary') {
+    view.innerHTML = await renderDiary();
+  } else {
+    location.hash = '#/home';
+  }
+}
+
+function bindNav(nav) {
+  nav.querySelectorAll('[data-href]').forEach(el => {
+    el.onclick = (e) => { e.preventDefault(); location.hash = el.dataset.href; };
+  });
+}
+
+function bindLanding(view) {
+  view.querySelector('#loginForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = e.target.email.value;
+    const password = e.target.password.value;
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true; btn.textContent = '...';
+    try {
+      const { signIn } = await import('./auth.js');
+      await signIn(email, password);
+      location.hash = '#/home';
+    } catch (err) {
+      showFormError(view, '#loginErr', err.message);
+    } finally { btn.disabled = false; btn.textContent = 'Sign in'; }
+  });
+
+  view.querySelector('#registerForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = e.target.email.value;
+    const password = e.target.password.value;
+    const username = e.target.username.value;
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true; btn.textContent = '...';
+    try {
+      const { signUp } = await import('./auth.js');
+      await signUp(email, password, username);
+      showFormError(view, '#registerErr', 'Check your email to confirm your account.', 'ok');
+    } catch (err) {
+      showFormError(view, '#registerErr', err.message);
+    } finally { btn.disabled = false; btn.textContent = 'Create account'; }
+  });
+
+  // Tab switching (Sign in / Create account)
+  view.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.onclick = () => {
+      view.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      view.querySelectorAll('.auth-panel').forEach(p => p.hidden = true);
+      view.querySelector(`#${btn.dataset.tab}`).hidden = false;
+    };
+  });
+}
+
+function bindProfile(view) {
+  view.querySelectorAll('.log-btn').forEach(btn => {
+    btn.onclick = () => {
+      location.hash = `#/m/${btn.dataset.type}/${btn.dataset.id}`;
+    };
+  });
+}
+
+function bindMedia(view) {
+  view.querySelector('#logForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const { currentUser } = await import('./auth.js');
+    if (!currentUser) return;
+    const data = Object.fromEntries(new FormData(e.target));
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    await window.supabase.from('entries').upsert({
+      user_id: currentUser.id,
+      media_type: data.media_type,
+      media_id: data.media_id,
+      media_title: data.media_title,
+      media_poster: data.media_poster,
+      status: data.status,
+      rating: data.rating ? parseFloat(data.rating) : null,
+      review: data.review || null,
+    }, { onConflict: 'user_id,media_type,media_id' });
+    btn.textContent = 'Saved ✓';
+    setTimeout(() => { btn.disabled = false; btn.textContent = 'Save'; }, 1500);
+  });
+}
+
+function bindSearch(view) {
+  const input = view.querySelector('#searchInput');
+  const results = view.querySelector('#searchResults');
+  let timer;
+  input?.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const q = input.value.trim();
+      if (q.length < 2) { results.innerHTML = ''; return; }
+      const { search } = await import('./api/tmdb.js');
+      const items = await search(q);
+      results.innerHTML = items.map(item => `
+        <a href="#/m/${item.type}/${item.id}" class="search-card">
+          <img src="${item.poster}" alt="" loading="lazy" onerror="this.style.opacity=0">
+          <div>
+            <b>${esc(item.title)}</b>
+            <span>${item.year || ''} · ${esc(item.type)}</span>
+          </div>
+        </a>`).join('');
+    }, 300);
+  });
+}
+
+function showFormError(view, selector, msg, type = 'err') {
+  const el = view.querySelector(selector);
+  if (el) { el.textContent = msg; el.className = `form-msg ${type}`; }
+}
+
+export function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+export async function initRouter() {
+  window.addEventListener('hashchange', route);
+  window.addEventListener('auth-change', route);
+  await route();
+}

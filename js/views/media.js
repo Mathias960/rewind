@@ -91,13 +91,5 @@ export async function renderMedia(type, id) {
     </div>
   </div>
 
-  <script type="module">
-    document.getElementById('starRow')?.querySelectorAll('.star-btn').forEach(btn => {
-      btn.onclick = () => {
-        const v = +btn.dataset.v;
-        document.getElementById('ratingInput').value = v;
-        document.querySelectorAll('.star-btn').forEach(b => b.classList.toggle('on', +b.dataset.v <= v));
-      };
-    });
-  </script>`;
+  `; // star binding done in router.js bindMedia
 }

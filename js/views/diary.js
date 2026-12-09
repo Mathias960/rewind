@@ -19,17 +19,19 @@ export async function renderDiary() {
         <h3 class="diary-month-title">${month}</h3>
         <div class="diary-rows">
           ${items.map(e => `
-            <a href="#/m/${esc(e.media_type)}/${esc(e.media_id)}" class="diary-row">
-              ${e.media_poster ? `<img class="diary-thumb" src="${esc(e.media_poster)}" alt="" loading="lazy">` : '<div class="diary-thumb-empty"></div>'}
-              <div class="diary-info">
-                <span class="diary-title">${esc(e.media_title)}</span>
-                <span class="diary-type">${esc(e.media_type)}</span>
-              </div>
+            <div class="diary-row">
+              <a href="#/m/${esc(e.media_type)}/${esc(e.media_id)}" class="diary-row-link">
+                ${e.media_poster ? `<img class="diary-thumb" src="${esc(e.media_poster)}" alt="" loading="lazy">` : '<div class="diary-thumb-empty"></div>'}
+                <div class="diary-info">
+                  <span class="diary-title">${esc(e.media_title)}</span>
+                  <span class="diary-type">${esc(e.media_type)}${e.rating ? ' · ' + '★'.repeat(Math.round(e.rating)) : ''}</span>
+                </div>
+              </a>
               <div class="diary-right">
-                ${e.rating ? `<span class="diary-stars">${'★'.repeat(Math.round(e.rating))}</span>` : ''}
                 <span class="diary-status">${esc(e.status || '')}</span>
+                <button class="diary-delete" data-id="${esc(e.id)}" title="Delete">✕</button>
               </div>
-            </a>`).join('')}
+            </div>`).join('')}
         </div>
       </div>`).join('')}
   </div>`;

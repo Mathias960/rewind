@@ -70,6 +70,7 @@ async function route() {
     bindSearch(view);
   } else if (path === '/diary') {
     view.innerHTML = await renderDiary();
+    bindDiary(view);
   } else if (path.startsWith('/catalog')) {
     const type = new URLSearchParams(path.split('?')[1] || '').get('type') || '';
     view.innerHTML = await renderCatalog(type);
@@ -152,6 +153,15 @@ function bindProfile(view) {
 }
 
 function bindMedia(view) {
+  // Star rating — was in a dead <script> tag, now works
+  view.querySelectorAll('.star-btn').forEach(btn => {
+    btn.onclick = () => {
+      const v = +btn.dataset.v;
+      view.querySelector('#ratingInput').value = v;
+      view.querySelectorAll('.star-btn').forEach(b => b.classList.toggle('on', +b.dataset.v <= v));
+    };
+  });
+
   view.querySelector('#logForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const { currentUser } = await import('./auth.js');
@@ -233,6 +243,21 @@ function bindSearch(view) {
       const items = await search(q, typeHidden?.value || '');
       showCards(items);
     }, 300);
+  });
+}
+
+function bindDiary(view) {
+  view.querySelectorAll('.diary-delete').forEach(btn => {
+    btn.onclick = async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const row = btn.closest('.diary-row');
+      btn.disabled = true;
+      await window.supabase.from('entries').delete().eq('id', btn.dataset.id);
+      row.style.transition = 'opacity .25s';
+      row.style.opacity = '0';
+      setTimeout(() => row.remove(), 260);
+    };
   });
 }
 

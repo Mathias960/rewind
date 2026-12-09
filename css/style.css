@@ -550,10 +550,21 @@ body.landing .view { max-width: none; padding: 0; }
 .diary-month-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .diary-row {
   display: flex; align-items: center; gap: 14px;
-  padding: 12px 10px; border-radius: var(--r-sm);
-  transition: background .15s; cursor: pointer;
+  padding: 8px 10px; border-radius: var(--r-sm);
+  transition: background .15s;
 }
 .diary-row:hover { background: var(--bg2); }
+.diary-row-link {
+  display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0;
+  text-decoration: none; color: inherit;
+}
+.diary-delete {
+  flex-shrink: 0; background: none; border: none; color: var(--dim);
+  cursor: pointer; font-size: 12px; padding: 6px 8px; border-radius: var(--r-xs);
+  transition: color .15s, background .15s; opacity: 0;
+}
+.diary-row:hover .diary-delete { opacity: 1; }
+.diary-delete:hover { color: var(--danger); background: rgba(248,113,113,.08); }
 .diary-thumb {
   width: 38px; height: 57px; object-fit: cover;
   border-radius: var(--r-xs); flex-shrink: 0;

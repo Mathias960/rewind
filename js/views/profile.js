@@ -34,7 +34,8 @@ export async function renderProfile(username) {
         <div class="stat-block"><span class="stat-n">${stats.total}</span><span class="stat-l">Logged</span></div>
         <div class="stat-block"><span class="stat-n">${stats.films}</span><span class="stat-l">Films</span></div>
         <div class="stat-block"><span class="stat-n">${stats.series}</span><span class="stat-l">Series</span></div>
-        <div class="stat-block"><span class="stat-n">${stats.games}</span><span class="stat-l">Games</span></div>
+        <div class="stat-block"><span class="stat-n">${stats.anime}</span><span class="stat-l">Anime</span></div>
+        <div class="stat-block"><span class="stat-n">${stats.books}</span><span class="stat-l">Books</span></div>
       </div>
     </div>
 
@@ -59,6 +60,7 @@ function computeStats(entries) {
     total: entries.length,
     films: entries.filter(e => e.media_type === 'film').length,
     series: entries.filter(e => e.media_type === 'series').length,
-    games: entries.filter(e => e.media_type === 'game').length,
+    anime: entries.filter(e => e.media_type === 'anime').length,
+    books: entries.filter(e => e.media_type === 'book').length,
   };
 }

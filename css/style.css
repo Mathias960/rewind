@@ -151,6 +151,13 @@ body.landing .view { max-width: none; padding: 0; }
 .form-msg.err { color: var(--danger); }
 .form-msg.ok  { color: #4ade80; }
 
+.email-sent {
+  text-align: center; padding: 20px 0; display: flex; flex-direction: column; gap: 8px; align-items: center;
+}
+.email-sent-icon { font-size: 36px; }
+.email-sent p { font-size: 14px; color: var(--ink); }
+.email-sent-sub { font-size: 12px; color: var(--muted); }
+
 /* Landing features */
 .landing-features {
   display: grid; grid-template-columns: repeat(3,1fr); gap: 2px;

@@ -24,10 +24,10 @@ async function route() {
   }
 
   // Persistent nav for logged-in users
-  let navEl = document.getElementById('dossier-nav');
+  let navEl = document.getElementById('rewind-nav');
   if (currentUser && !navEl) {
     navEl = document.createElement('div');
-    navEl.id = 'dossier-nav';
+    navEl.id = 'rewind-nav';
     document.body.prepend(navEl);
     navEl.innerHTML = renderNav();
     bindNav(navEl);
@@ -91,7 +91,7 @@ function bindLanding(view) {
       await signIn(email, password);
       location.hash = '#/home';
     } catch (err) {
-      showFormError(view, '#loginErr', err.message);
+      showFormError(view, '#loginErr', friendlyError(err));
     } finally { btn.disabled = false; btn.textContent = 'Sign in'; }
   });
 
@@ -105,9 +105,15 @@ function bindLanding(view) {
     try {
       const { signUp } = await import('./auth.js');
       await signUp(email, password, username);
-      showFormError(view, '#registerErr', 'Check your email to confirm your account.', 'ok');
+      // Show email confirmation UI
+      e.target.innerHTML = `
+        <div class="email-sent">
+          <div class="email-sent-icon">✉</div>
+          <p>Confirmation email sent to <b>${email}</b>.</p>
+          <p class="email-sent-sub">Click the link in the email to activate your account.</p>
+        </div>`;
     } catch (err) {
-      showFormError(view, '#registerErr', err.message);
+      showFormError(view, '#registerErr', friendlyError(err));
     } finally { btn.disabled = false; btn.textContent = 'Create account'; }
   });
 
@@ -179,6 +185,17 @@ function bindSearch(view) {
 function showFormError(view, selector, msg, type = 'err') {
   const el = view.querySelector(selector);
   if (el) { el.textContent = msg; el.className = `form-msg ${type}`; }
+}
+
+function friendlyError(err) {
+  const m = err.message || String(err);
+  if (m.includes('Failed to fetch') || m.includes('fetch')) return 'Cannot connect. Add your Supabase keys to js/config.js.';
+  if (m.includes('Invalid login credentials')) return 'Wrong email or password.';
+  if (m.includes('Email not confirmed')) return 'Please confirm your email first.';
+  if (m.includes('User already registered')) return 'This email is already registered. Sign in instead.';
+  if (m.includes('duplicate') || m.includes('unique')) return 'Username already taken.';
+  if (m.includes('Password should be')) return 'Password must be at least 8 characters.';
+  return m;
 }
 
 export function esc(s) {

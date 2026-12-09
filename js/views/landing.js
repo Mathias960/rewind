@@ -7,8 +7,8 @@ export function renderLanding() {
         <div class="hero-overlay"></div>
       </div>
       <div class="hero-content">
-        <h1 class="hero-title">DOSSIER</h1>
-        <p class="hero-sub">Track every film, series, anime, game and album you experience.</p>
+        <h1 class="hero-title">REWIND</h1>
+        <p class="hero-sub">Track every film, series, anime, game and album you've experienced.</p>
         <div class="auth-tabs">
           <button class="auth-tab active" data-tab="loginPanel">Sign in</button>
           <button class="auth-tab" data-tab="registerPanel">Create account</button>

@@ -3,7 +3,7 @@ import { currentUser } from '../auth.js';
 export function renderNav() {
   return `
   <nav class="nav">
-    <a class="nav-logo" data-href="#/home">DOSSIER</a>
+    <a class="nav-logo" data-href="#/home">REWIND</a>
     <div class="nav-links">
       <a data-href="#/home" class="nav-link">Home</a>
       <a data-href="#/search" class="nav-link">Search</a>

@@ -1,6 +1,6 @@
-# Dossier
+# Rewind
 
-Track every film, series, anime, game and album you experience.
+Track every film, series, anime, game and album you've experienced.
 
 ## Setup
 

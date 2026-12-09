@@ -22,26 +22,34 @@ async function wikiSummary(title) {
   return r.json().catch(() => null);
 }
 
-// Trending: Wikipedia most-read articles of the day, filtered for films
+// Browse recent films via Wikipedia categories — always returns real results
 export async function trendingFilms() {
-  const now = new Date();
-  const y = now.getUTCFullYear();
-  const m = String(now.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(now.getUTCDate()).padStart(2, '0');
-  const r = await fetchWithTimeout(`${REST}/feed/featured/${y}/${m}/${d}`);
+  // Fetch recent films from 2024 and 2025 categories in parallel
+  const [a, b] = await Promise.all([
+    categoryFilms('2025_films', 10),
+    categoryFilms('2024_films', 10),
+  ]);
+  const combined = [...a, ...b];
+  // Fetch summaries to get thumbnails
+  const summaries = await Promise.all(combined.map(t => wikiSummary(t)));
+  return summaries
+    .filter(s => s && s.thumbnail && s.type === 'standard')
+    .map(s => ({
+      id: encodeURIComponent(s.title),
+      type: 'film',
+      title: cleanTitle(s.title),
+      year: extractYear(s.extract || ''),
+      poster: s.thumbnail.source.replace(/\/\d+px-/, '/300px-'),
+    }))
+    .slice(0, 20);
+}
+
+async function categoryFilms(cat, limit = 12) {
+  const url = `${API}?action=query&list=categorymembers&cmtitle=Category:${cat}&cmlimit=${limit}&cmsort=timestamp&cmdir=desc&cmnamespace=0&format=json&origin=*`;
+  const r = await fetchWithTimeout(url);
   if (!r?.ok) return [];
   const data = await r.json().catch(() => null);
-  const articles = data?.mostread?.articles || [];
-  return articles
-    .filter(a => a.thumbnail && /\bfilm\b|\bmovie\b|\bcinema\b/i.test(a.description || ''))
-    .slice(0, 12)
-    .map(a => ({
-      id: encodeURIComponent(a.title),
-      type: 'film',
-      title: cleanTitle(a.title),
-      year: extractYear(a.extract || ''),
-      poster: a.thumbnail?.source?.replace(/\/\d+px-/, '/300px-') || '',
-    }));
+  return (data?.query?.categorymembers || []).map(p => p.title);
 }
 
 export async function searchFilms(query) {

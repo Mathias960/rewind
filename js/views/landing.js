@@ -7,30 +7,33 @@ export function renderLanding() {
         <div class="hero-overlay"></div>
       </div>
       <div class="hero-content">
+        <span class="hero-eyebrow">Your cultural diary</span>
         <h1 class="hero-title">REWIND</h1>
-        <p class="hero-sub">Track every film, series, anime, game and album you've experienced.</p>
-        <div class="auth-tabs">
-          <button class="auth-tab active" data-tab="loginPanel">Sign in</button>
-          <button class="auth-tab" data-tab="registerPanel">Create account</button>
-        </div>
+        <p class="hero-sub">Log every film, series, anime, game and album you experience. Share your taste with the world.</p>
+        <div class="auth-card">
+          <div class="auth-tabs">
+            <button class="auth-tab active" data-tab="loginPanel">Sign in</button>
+            <button class="auth-tab" data-tab="registerPanel">Create account</button>
+          </div>
 
-        <div id="loginPanel" class="auth-panel">
-          <form id="loginForm" class="auth-form" autocomplete="on">
-            <input name="email" type="email" placeholder="Email" required autocomplete="email">
-            <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
-            <button type="submit">Sign in</button>
-            <p id="loginErr" class="form-msg"></p>
-          </form>
-        </div>
+          <div id="loginPanel" class="auth-panel">
+            <form id="loginForm" class="auth-form" autocomplete="on">
+              <input name="email" type="email" placeholder="Email" required autocomplete="email">
+              <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
+              <button type="submit">Sign in</button>
+              <p id="loginErr" class="form-msg"></p>
+            </form>
+          </div>
 
-        <div id="registerPanel" class="auth-panel" hidden>
-          <form id="registerForm" class="auth-form" autocomplete="on">
-            <input name="username" type="text" placeholder="Username" required pattern="[a-z0-9_]{2,24}" title="2–24 chars: letters, numbers or _" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')">
-            <input name="email" type="email" placeholder="Email" required autocomplete="email">
-            <input name="password" type="password" placeholder="Password (8+ chars)" required minlength="8" autocomplete="new-password">
-            <button type="submit">Create account</button>
-            <p id="registerErr" class="form-msg"></p>
-          </form>
+          <div id="registerPanel" class="auth-panel" hidden>
+            <form id="registerForm" class="auth-form" autocomplete="on">
+              <input name="username" type="text" placeholder="Username" required pattern="[a-z0-9_]{2,24}" title="2–24 chars: letters, numbers or _" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')">
+              <input name="email" type="email" placeholder="Email" required autocomplete="email">
+              <input name="password" type="password" placeholder="Password (8+ chars)" required minlength="8" autocomplete="new-password">
+              <button type="submit">Create account</button>
+              <p id="registerErr" class="form-msg"></p>
+            </form>
+          </div>
         </div>
       </div>
     </div>

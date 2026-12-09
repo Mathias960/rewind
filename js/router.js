@@ -172,10 +172,14 @@ function bindSearch(view) {
       const items = await search(q);
       results.innerHTML = items.map(item => `
         <a href="#/m/${item.type}/${item.id}" class="search-card">
-          <img src="${item.poster}" alt="" loading="lazy" onerror="this.style.opacity=0">
-          <div>
+          <div class="poster-wrap">
+            ${item.poster
+              ? `<img src="${esc(item.poster)}" alt="" loading="lazy">`
+              : `<div class="no-poster">◎</div>`}
+          </div>
+          <div class="card-info">
             <b>${esc(item.title)}</b>
-            <span>${item.year || ''} · ${esc(item.type)}</span>
+            <span>${[item.year, esc(item.type)].filter(Boolean).join(' · ')}</span>
           </div>
         </a>`).join('');
     }, 300);

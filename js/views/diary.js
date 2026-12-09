@@ -1,5 +1,5 @@
 import { currentUser } from '../auth.js';
-import { esc } from '../router.js';
+import { esc } from '../utils.js';
 
 export async function renderDiary() {
   const { data: entries } = await window.supabase

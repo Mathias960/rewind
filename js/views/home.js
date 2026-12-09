@@ -1,6 +1,6 @@
 import { currentUser } from '../auth.js';
 import { catalog } from '../api/index.js';
-import { esc } from '../router.js';
+import { esc } from '../utils.js';
 
 export async function renderHome() {
   const [{ data: entries }, { data: profile }, trendingItems] = await Promise.all([

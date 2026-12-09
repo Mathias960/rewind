@@ -229,9 +229,7 @@ function friendlyError(err) {
   return m;
 }
 
-export function esc(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+export { esc } from './utils.js';
 
 export async function initRouter() {
   window.addEventListener('hashchange', route);

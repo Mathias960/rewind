@@ -1,5 +1,5 @@
 import { currentUser } from '../auth.js';
-import { esc } from '../router.js';
+import { esc } from '../utils.js';
 
 export async function renderProfile(username) {
   const { data: profile } = await window.supabase

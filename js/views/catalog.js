@@ -1,5 +1,5 @@
 import { catalog } from '../api/index.js';
-import { esc } from '../router.js';
+import { esc } from '../utils.js';
 
 const TABS = [
   { id: '', label: 'Trending' },

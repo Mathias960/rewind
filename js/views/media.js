@@ -1,6 +1,6 @@
 import { currentUser } from '../auth.js';
 import { fetchMedia } from '../api/index.js';
-import { esc } from '../router.js';
+import { esc } from '../utils.js';
 
 const STATUS_OPTIONS = {
   film: [['watched','Watched'],['watching','Watching'],['want','Want to watch'],['dropped','Dropped']],

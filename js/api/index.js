@@ -1,4 +1,4 @@
-import { searchFilms, fetchFilm } from './wikipedia.js';
+import { searchFilms, fetchFilm, trendingFilms } from './wikipedia.js';
 import { searchSeries, popularSeries, fetchSeries } from './tvmaze.js';
 import { searchAnime, topAnime, fetchAnime } from './jikan.js';
 import { searchMusic, fetchMusic } from './musicbrainz.js';
@@ -40,7 +40,7 @@ export async function search(query, type = '') {
 
 export async function catalog(type = '') {
   switch (type) {
-    case 'film':   return searchFilms('popular film');
+    case 'film':   return trendingFilms();
     case 'series': return popularSeries();
     case 'anime':  return topAnime();
     case 'book': {

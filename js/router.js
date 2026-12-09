@@ -1,4 +1,5 @@
 import { currentUser } from './auth.js';
+import { esc } from './utils.js';
 import { renderLanding } from './views/landing.js';
 import { renderHome } from './views/home.js';
 import { renderProfile } from './views/profile.js';
@@ -169,37 +170,52 @@ function bindSearch(view) {
   const results = view.querySelector('#searchResults');
   const typeHidden = view.querySelector('#searchTypeFilter');
 
+  function cardHtml(item) {
+    return `<a href="#/m/${esc(item.type)}/${esc(String(item.id))}" class="search-card">
+      <div class="poster-wrap">
+        ${item.poster ? `<img src="${esc(item.poster)}" alt="" loading="lazy">` : `<div class="no-poster">◎</div>`}
+      </div>
+      <div class="card-info">
+        <b>${esc(item.title)}</b>
+        <span>${[item.year, esc(item.type)].filter(Boolean).join(' · ')}</span>
+      </div>
+    </a>`;
+  }
+
+  function showCards(items) {
+    results.innerHTML = items.length ? items.map(cardHtml).join('') : '<p class="search-status">No results.</p>';
+  }
+
+  async function loadTrending(type) {
+    results.innerHTML = '<p class="search-status">Loading…</p>';
+    const { catalog } = await import('./api/index.js');
+    const items = await catalog(type);
+    if (!input.value.trim()) showCards(items);
+  }
+
+  loadTrending(typeHidden?.value || '');
+
   view.querySelectorAll('[data-search-type-btn]').forEach(btn => {
     btn.onclick = () => {
       view.querySelectorAll('[data-search-type-btn]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      if (typeHidden) typeHidden.value = btn.dataset.searchTypeBtn;
-      input?.dispatchEvent(new Event('input'));
+      const t = btn.dataset.searchTypeBtn;
+      if (typeHidden) typeHidden.value = t;
+      if (!input.value.trim()) loadTrending(t);
+      else input.dispatchEvent(new Event('input'));
     };
   });
 
   let timer;
   input?.addEventListener('input', () => {
     clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) { loadTrending(typeHidden?.value || ''); return; }
     timer = setTimeout(async () => {
-      const q = input.value.trim();
-      if (q.length < 2) { results.innerHTML = ''; return; }
+      results.innerHTML = '<p class="search-status">Searching…</p>';
       const { search } = await import('./api/index.js');
-      const typeFilter = typeHidden?.value || '';
-      results.innerHTML = '<p style="color:var(--muted);padding:16px">Searching…</p>';
-      const items = await search(q, typeFilter);
-      results.innerHTML = items.length ? items.map(item => `
-        <a href="#/m/${esc(item.type)}/${esc(String(item.id))}" class="search-card">
-          <div class="poster-wrap">
-            ${item.poster
-              ? `<img src="${esc(item.poster)}" alt="" loading="lazy">`
-              : `<div class="no-poster">◎</div>`}
-          </div>
-          <div class="card-info">
-            <b>${esc(item.title)}</b>
-            <span>${[item.year, esc(item.type)].filter(Boolean).join(' · ')}</span>
-          </div>
-        </a>`).join('') : '<p style="color:var(--muted);padding:16px">No results.</p>';
+      const items = await search(q, typeHidden?.value || '');
+      showCards(items);
     }, 300);
   });
 }
@@ -229,7 +245,7 @@ function friendlyError(err) {
   return m;
 }
 
-export { esc } from './utils.js';
+export { esc };
 
 export async function initRouter() {
   window.addEventListener('hashchange', route);

@@ -1,4 +1,5 @@
-import { searchFilms, fetchFilm, trendingFilms } from './wikipedia.js';
+import { searchFilms as wikiSearchFilms, fetchFilm as wikiFetchFilm } from './wikipedia.js';
+import { trending, popular, search as tmdbSearch, fetchMedia as tmdbFetchMedia, hasKey } from './tmdb.js';
 import { searchSeries, popularSeries, fetchSeries } from './tvmaze.js';
 import { searchAnime, topAnime, fetchAnime } from './jikan.js';
 import { searchMusic, fetchMusic } from './musicbrainz.js';
@@ -8,8 +9,8 @@ import { fetchBook } from './tmdb.js';
 export async function searchBooks(query) {
   const r = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12&fields=key,title,first_publish_year,cover_i,author_name`).catch(() => null);
   if (!r?.ok) return [];
-  const data = await r.json();
-  return (data.docs || []).filter(d => d.cover_i).map(d => ({
+  const data = await r.json().catch(() => null);
+  return (data?.docs || []).filter(d => d.cover_i).map(d => ({
     id: d.key.replace('/works/', ''),
     type: 'book',
     title: d.title,
@@ -21,15 +22,14 @@ export async function searchBooks(query) {
 export async function search(query, type = '') {
   if (!query || query.length < 2) return [];
   switch (type) {
-    case 'film':   return searchFilms(query);
+    case 'film':   return hasKey() ? tmdbSearch(query, 'film') : wikiSearchFilms(query);
     case 'series': return searchSeries(query);
     case 'anime':  return searchAnime(query);
     case 'book':   return searchBooks(query);
     case 'music':  return searchMusic(query);
     default: {
-      // All types in parallel, merge
       const [films, series, anime] = await Promise.all([
-        searchFilms(query),
+        hasKey() ? tmdbSearch(query, 'film') : wikiSearchFilms(query),
         searchSeries(query),
         searchAnime(query),
       ]);
@@ -40,14 +40,14 @@ export async function search(query, type = '') {
 
 export async function catalog(type = '') {
   switch (type) {
-    case 'film':   return trendingFilms();
-    case 'series': return popularSeries();
-    case 'anime':  return topAnime();
+    case 'film':   return hasKey() ? popular('film') : wikiSearchFilms('popular');
+    case 'series': return hasKey() ? popular('series') : popularSeries();
+    case 'anime':  return hasKey() ? popular('anime') : topAnime();
     case 'book': {
       const r = await fetch('https://openlibrary.org/trending/daily.json?limit=20').catch(() => null);
       if (!r?.ok) return [];
-      const data = await r.json();
-      return (data.works || []).filter(w => w.cover_id).map(w => ({
+      const data = await r.json().catch(() => null);
+      return (data?.works || []).filter(w => w.cover_id).map(w => ({
         id: w.key.replace('/works/', ''),
         type: 'book',
         title: w.title,
@@ -55,23 +55,19 @@ export async function catalog(type = '') {
         poster: `https://covers.openlibrary.org/b/id/${w.cover_id}-M.jpg`,
       }));
     }
-    case 'music': {
-      const data = await searchMusic('best album');
-      return data;
-    }
-    default: {
-      // Trending: mix anime + series
+    case 'music': return searchMusic('best album');
+    default: return hasKey() ? trending() : (async () => {
       const [anime, series] = await Promise.all([topAnime(), popularSeries()]);
       return [...anime.slice(0, 10), ...series.slice(0, 10)];
-    }
+    })();
   }
 }
 
 export async function fetchMedia(type, id) {
   switch (type) {
-    case 'film':   return fetchFilm(id);
-    case 'series': return fetchSeries(id);
-    case 'anime':  return fetchAnime(id);
+    case 'film':   return hasKey() ? tmdbFetchMedia('film', id) : wikiFetchFilm(id);
+    case 'series': return hasKey() ? tmdbFetchMedia('series', id) : fetchSeries(id);
+    case 'anime':  return hasKey() ? tmdbFetchMedia('anime', id) : fetchAnime(id);
     case 'book':   return fetchBook('book', id);
     case 'music':  return fetchMusic(id);
     default: return null;

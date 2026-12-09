@@ -83,6 +83,15 @@ function bindNav(nav) {
   nav.querySelectorAll('[data-href]').forEach(el => {
     el.onclick = (e) => { e.preventDefault(); location.hash = el.dataset.href; };
   });
+  function markActive() {
+    const h = location.hash.split('?')[0];
+    nav.querySelectorAll('.nav-link').forEach(el => {
+      const href = el.dataset.href?.split('?')[0];
+      el.classList.toggle('active', !!href && h === href);
+    });
+  }
+  markActive();
+  window.addEventListener('hashchange', markActive);
 }
 
 function bindLanding(view) {

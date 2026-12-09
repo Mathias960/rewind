@@ -32,6 +32,7 @@ export async function renderCatalog(type = '') {
         <span class="catalog-featured-label">${esc(featured.type)}</span>
         <div class="catalog-featured-title">${esc(featured.title)}</div>
         <div class="catalog-featured-meta">${featured.year || ''}</div>
+        <span class="catalog-featured-btn">View →</span>
       </div>
     </a>` : ''}
 

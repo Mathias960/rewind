@@ -61,7 +61,7 @@ export async function renderHome() {
       <div class="aside-block">
         <div class="section-title" style="margin-bottom:12px">Categories</div>
         <div class="type-pills">
-          ${['film','series','anime','game','book','music'].map(t =>
+          ${['film','series','anime','book','music'].map(t =>
             `<a href="#/catalog?type=${t}" class="pill">${t}</a>`).join('')}
         </div>
       </div>

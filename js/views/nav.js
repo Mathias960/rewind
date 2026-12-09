@@ -6,6 +6,7 @@ export function renderNav() {
     <a class="nav-logo" data-href="#/home">REWIND</a>
     <div class="nav-links">
       <a data-href="#/home" class="nav-link">Home</a>
+      <a data-href="#/catalog" class="nav-link">Catalogue</a>
       <a data-href="#/search" class="nav-link">Search</a>
       <a data-href="#/diary" class="nav-link">Diary</a>
     </div>

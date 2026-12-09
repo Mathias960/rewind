@@ -5,6 +5,7 @@ import { renderProfile } from './views/profile.js';
 import { renderMedia } from './views/media.js';
 import { renderSearch } from './views/search.js';
 import { renderDiary } from './views/diary.js';
+import { renderCatalog } from './views/catalog.js';
 import { renderNav } from './views/nav.js';
 
 const app = document.getElementById('app');
@@ -68,6 +69,10 @@ async function route() {
     bindSearch(view);
   } else if (path === '/diary') {
     view.innerHTML = await renderDiary();
+  } else if (path.startsWith('/catalog')) {
+    const type = new URLSearchParams(path.split('?')[1] || '').get('type') || '';
+    view.innerHTML = await renderCatalog(type);
+    bindCatalog(view);
   } else {
     location.hash = '#/home';
   }
@@ -183,6 +188,15 @@ function bindSearch(view) {
           </div>
         </a>`).join('');
     }, 300);
+  });
+}
+
+function bindCatalog(view) {
+  view.querySelectorAll('[data-type]').forEach(btn => {
+    btn.onclick = () => {
+      const t = btn.dataset.type;
+      location.hash = t ? `#/catalog?type=${t}` : '#/catalog';
+    };
   });
 }
 

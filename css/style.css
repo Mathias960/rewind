@@ -504,6 +504,43 @@ body.landing .view { max-width: none; padding: 0; }
 .diary-stars { color: var(--gold); font-size: 10px; letter-spacing: 2px; }
 .diary-status { font-size: 10px; color: var(--dim); text-transform: capitalize; }
 
+/* ── Catalog ───────────────────────────────────────────────────── */
+.catalog-wrap { display: flex; flex-direction: column; gap: 28px; }
+.catalog-header { display: flex; flex-direction: column; gap: 14px; }
+.catalog-title { font: 700 32px/1 var(--serif); }
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+.mini-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+/* No-key banner */
+.no-key-banner {
+  background: var(--bg2); border: 1px solid var(--line-hi);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r); padding: 20px 24px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.no-key-banner h3 { font-size: 14px; font-weight: 700; color: var(--accent3); }
+.no-key-banner p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+.no-key-banner a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.no-key-banner code { background: var(--bg3); border-radius: 4px; padding: 1px 6px; font-size: 12px; color: var(--accent3); }
+
+/* Empty feed */
+.empty-feed {
+  padding: 48px 24px; text-align: center;
+  background: var(--bg2); border: 1px dashed var(--line-hi);
+  border-radius: var(--r); display: flex; flex-direction: column; gap: 10px;
+}
+.empty-title { font: 600 18px/1 var(--serif); color: var(--ink2); }
+.empty-sub { font-size: 14px; color: var(--muted); }
+.empty-sub a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
 /* ── Error / misc ──────────────────────────────────────────────── */
 .muted { color: var(--muted); line-height: 1.6; }
 .muted a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }

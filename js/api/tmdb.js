@@ -4,10 +4,29 @@ const BASE = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p/w300';
 const IMG_BIG = 'https://image.tmdb.org/t/p/w1280';
 
+export function hasKey() { return TMDB_KEY && !TMDB_KEY.startsWith('YOUR'); }
+
 async function tmdb(path) {
-  const r = await fetch(`${BASE}${path}&api_key=${TMDB_KEY}`);
-  if (!r.ok) return null;
+  if (!hasKey()) return null;
+  const sep = path.includes('?') ? '&' : '?';
+  const r = await fetch(`${BASE}${path}${sep}api_key=${TMDB_KEY}`).catch(() => null);
+  if (!r?.ok) return null;
   return r.json();
+}
+
+export async function trending() {
+  const data = await tmdb('/trending/all/week?language=en-US');
+  return (data?.results || []).map(item => normalise(item));
+}
+
+export async function popular(type) {
+  if (type === 'anime') {
+    const data = await tmdb('/discover/tv?with_genres=16&with_origin_country=JP&sort_by=popularity.desc&language=en-US');
+    return (data?.results || []).map(item => normalise(item, 'anime'));
+  }
+  const endpoint = type === 'film' ? 'movie' : 'tv';
+  const data = await tmdb(`/${endpoint}/popular?language=en-US`);
+  return (data?.results || []).map(item => normalise(item, type));
 }
 
 export async function search(query, type = '') {

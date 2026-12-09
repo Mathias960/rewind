@@ -1,9 +1,11 @@
 const BASE = 'https://api.tvmaze.com';
 
 async function get(path) {
-  const r = await fetch(BASE + path).catch(() => null);
+  const ctrl = new AbortController();
+  setTimeout(() => ctrl.abort(), 6000);
+  const r = await fetch(BASE + path, { signal: ctrl.signal }).catch(() => null);
   if (!r?.ok) return null;
-  return r.json();
+  return r.json().catch(() => null);
 }
 
 export async function searchSeries(query) {

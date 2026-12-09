@@ -2,18 +2,24 @@
 const API = 'https://en.wikipedia.org/w/api.php';
 const REST = 'https://en.wikipedia.org/api/rest_v1/page/summary';
 
+function fetchWithTimeout(url, ms = 5000) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, { signal: ctrl.signal }).then(r => { clearTimeout(id); return r; }).catch(() => null);
+}
+
 async function wikiSearch(query, extra = '') {
   const url = `${API}?action=query&list=search&srsearch=${encodeURIComponent(query + ' ' + extra)}&srprop=snippet&srlimit=12&format=json&origin=*`;
-  const r = await fetch(url).catch(() => null);
+  const r = await fetchWithTimeout(url);
   if (!r?.ok) return [];
-  const data = await r.json();
+  const data = await r.json().catch(() => null);
   return data?.query?.search || [];
 }
 
 async function wikiSummary(title) {
-  const r = await fetch(`${REST}/${encodeURIComponent(title)}?origin=*`).catch(() => null);
+  const r = await fetchWithTimeout(`${REST}/${encodeURIComponent(title)}`);
   if (!r?.ok) return null;
-  return r.json();
+  return r.json().catch(() => null);
 }
 
 export async function searchFilms(query) {

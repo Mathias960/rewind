@@ -233,6 +233,5 @@ export { esc } from './utils.js';
 
 export async function initRouter() {
   window.addEventListener('hashchange', route);
-  window.addEventListener('auth-change', route);
   await route();
 }

@@ -14,35 +14,39 @@ const TABS = [
 const ICON = {
   search: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   diary: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>',
+  filter: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
   down: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 8v9H8"/></svg>',
 };
 
 export function renderNav() {
   const name = currentUser?.user_metadata?.username || currentUser?.email?.split('@')[0] || 'Profil';
+  const tabs = TABS.map(([href, label]) => `<a href="${href}" class="nv-link">${label}</a>`).join('');
   return `
   <header class="nav">
-    <div class="nav-top"><div class="nav-in">
-      <a class="nav-logo" href="#/home">Rewind</a>
-      <div class="ticker" aria-label="Tendances du jour">
-        <span class="ticker-label"><i class="dot" aria-hidden="true"></i>Aujourd’hui</span>
-        <div class="ticker-view"><div class="ticker-track" id="ticker"></div></div>
-      </div>
-      <div class="nav-actions">
-        <form class="nav-search" role="search" id="navSearch">
+    <div class="nv-main">
+      <a class="nv-logo" href="#/home" aria-label="Rewind, accueil"><i aria-hidden="true"></i>Rewind</a>
+      <nav class="nv-tabs" aria-label="Catégories">${tabs}</nav>
+      <div class="nv-right">
+        <form class="nv-search" role="search" id="navSearch">
           ${ICON.search}
           <input name="q" type="search" placeholder="Rechercher un titre" aria-label="Rechercher un titre" autocomplete="off">
+          <kbd class="nv-kbd" aria-hidden="true">/</kbd>
+          <a class="nv-adv" href="#/search" title="Recherche avancée" aria-label="Recherche avancée">${ICON.filter}</a>
         </form>
-        <a class="pill" href="#/diary">${ICON.diary}<span>Journal</span></a>
-        <a class="nav-me" href="#/me" id="navMe" aria-label="Mon profil">
-          <span class="nav-me-av"><span>${esc(name[0].toUpperCase())}</span></span>
-          <span class="nav-me-txt"><b>${esc(name)}</b><small>Voir mon profil</small></span>
+        <a class="nv-btn" href="#/diary" data-match="#/diary">${ICON.diary}<span>Journal</span></a>
+        <a class="nv-me" href="#/me" id="navMe" aria-label="Mon profil">
+          <span class="nv-me-av"><span>${esc(name[0].toUpperCase())}</span></span>
+          <span class="nv-me-txt"><b>${esc(name)}</b><small>Mon profil</small></span>
         </a>
       </div>
-    </div></div>
-    <nav class="nav-tabs" aria-label="Catégories"><div class="nav-in">
-      ${TABS.map(([href, label]) => `<a href="${href}" class="nav-link">${label}</a>`).join('')}
-      <a href="#/search" class="nav-aside">Recherche avancée ${ICON.down}</a>
-    </div></nav>
+    </div>
+    <div class="nv-sub">
+      <nav class="nv-tabs" aria-label="Catégories">${tabs}</nav>
+      <div class="ticker" aria-label="Tendances du jour">
+        <span class="ticker-label"><i class="dot" aria-hidden="true"></i>Tendances du jour</span>
+        <div class="ticker-view"><div class="ticker-track" id="ticker"></div></div>
+      </div>
+    </div>
   </header>`;
 }
 
@@ -58,8 +62,8 @@ async function loadMe(nav) {
   const color = /^#[0-9a-f]{6}$/i.test(p.theme_primary || p.accent || '') ? (p.theme_primary || p.accent) : '#e8173c';
   me.href = `#/u/${encodeURIComponent(p.username)}`;
   me.style.setProperty('--me', color);
-  me.querySelector('.nav-me-av').innerHTML = p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : `<span>${esc(name[0].toUpperCase())}</span>`;
-  me.querySelector('.nav-me-txt').innerHTML = `<b>${esc(name)}</b><small>${p.status_text ? `${esc(p.status_emoji || '')} ${esc(p.status_text)}` : `@${esc(p.username)}`}</small>`;
+  me.querySelector('.nv-me-av').innerHTML = p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : `<span>${esc(name[0].toUpperCase())}</span>`;
+  me.querySelector('.nv-me-txt').innerHTML = `<b>${esc(name)}</b><small>${p.status_text ? `${esc(p.status_emoji || '')} ${esc(p.status_text)}` : `@${esc(p.username)}`}</small>`;
 }
 
 // Today's trending titles, looping. TMDB's daily trending list changes every day.
@@ -84,8 +88,8 @@ export function bindNav(nav) {
 
   const markActive = () => {
     const h = location.hash || '#/home';
-    nav.querySelectorAll('.nav-link').forEach(a => {
-      const on = a.getAttribute('href') === h;
+    nav.querySelectorAll('.nv-link, .nv-btn').forEach(a => {
+      const on = a.getAttribute('href') === h || h.startsWith(`${a.getAttribute('href')}?`);
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -98,5 +102,12 @@ export function bindNav(nav) {
     const q = e.target.q.value.trim();
     location.hash = q ? `#/search?q=${encodeURIComponent(q)}` : '#/search';
     e.target.q.blur();
+  });
+  // "/" jumps to the search field (the search page has its own field)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || location.hash.startsWith('#/search')) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable], dialog')) return;
+    e.preventDefault();
+    nav.querySelector('#navSearch input').focus();
   });
 }

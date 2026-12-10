@@ -5,7 +5,7 @@ import { renderHome } from './views/home.js';
 import { renderProfile, bindProfile } from './views/profile.js';
 import { renderMedia, bindMediaExtras } from './views/media.js';
 import { renderSearch, bindSearch } from './views/search.js';
-import { renderDiary } from './views/diary.js';
+import { renderDiary, bindDiary } from './views/diary.js';
 import { renderCatalog } from './views/catalog.js';
 import { renderNav, bindNav } from './views/nav.js';
 import { bindUI, card } from './views/ui.js';
@@ -148,20 +148,6 @@ function bindLanding(view) {
 }
 
 
-function bindDiary(view) {
-  view.querySelectorAll('.diary-delete').forEach(btn => {
-    btn.onclick = async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const row = btn.closest('.diary-row');
-      btn.disabled = true;
-      await window.supabase.from('entries').delete().eq('id', btn.dataset.id);
-      row.style.transition = 'opacity .25s';
-      row.style.opacity = '0';
-      setTimeout(() => row.remove(), 260);
-    };
-  });
-}
 
 function showFormError(view, selector, msg, type = 'err') {
   const el = view.querySelector(selector);

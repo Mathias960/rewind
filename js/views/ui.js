@@ -105,14 +105,14 @@ export function hero(items, kicker) {
         <h1 class="hero-title">${esc(s.title)}<span class="hero-alt">${esc([typeLabel(s.type), s.year].filter(Boolean).join(', '))}</span></h1>
         ${s.score ? `<p class="hero-meta">${scoreBadge(s.score)}<span>sur TMDB</span></p>` : ''}
         ${s.overview ? `<p class="hero-overview">${esc(s.overview)}</p>` : ''}
-        <a class="btn-main" href="#/m/${esc(s.type)}/${esc(String(s.id))}" ${i ? 'tabindex="-1"' : ''}>Voir la fiche</a>
+        <a class="btn-light" href="#/m/${esc(s.type)}/${esc(String(s.id))}" ${i ? 'tabindex="-1"' : ''}>Voir la fiche<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
     </article>`).join('')}
     <ol class="hero-picker">
       ${slides.map((s, i) => `
       <li><button type="button" class="hero-pick${i === 0 ? ' on' : ''}" data-i="${i}" aria-label="${esc(s.title)}">
-        <img src="${esc(hq(s.poster, 'w185'))}" alt="" loading="lazy">
-        <span>${esc(s.title)}</span>
+        <img src="${esc(hq(s.poster, 'w342'))}" alt="" loading="lazy">
+        <i class="hero-progress" aria-hidden="true"></i>
       </button></li>`).join('')}
     </ol>
   </section>`;
@@ -129,7 +129,7 @@ function bindHero(el) {
       s.toggleAttribute('aria-hidden', i !== cur);
       s.querySelector('a').tabIndex = i === cur ? 0 : -1;
     });
-    picks.forEach((p, i) => p.classList.toggle('on', i === cur));
+    picks.forEach((p, i) => { p.classList.remove('on'); if (i === cur) { void p.offsetWidth; p.classList.add('on'); } });
   };
   const auto = () => {
     clearInterval(timer);
@@ -137,7 +137,7 @@ function bindHero(el) {
     timer = setInterval(() => { if (!document.body.contains(el)) return clearInterval(timer); show(cur + 1); }, 8000);
   };
   picks.forEach((p, i) => p.onclick = () => { show(i); auto(); });
-  el.addEventListener('mouseenter', () => clearInterval(timer));
-  el.addEventListener('mouseleave', auto);
+  el.addEventListener('mouseenter', () => { clearInterval(timer); el.classList.add('paused'); });
+  el.addEventListener('mouseleave', () => { el.classList.remove('paused'); show(cur); auto(); });
   auto();
 }

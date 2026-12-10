@@ -2,7 +2,7 @@ import { currentUser } from './auth.js';
 import { esc } from './utils.js';
 import { renderLanding } from './views/landing.js';
 import { renderHome } from './views/home.js';
-import { renderProfile } from './views/profile.js';
+import { renderProfile, bindProfile } from './views/profile.js';
 import { renderMedia, bindMediaExtras } from './views/media.js';
 import { renderSearch } from './views/search.js';
 import { renderDiary } from './views/diary.js';
@@ -68,8 +68,9 @@ async function route() {
     view.innerHTML = await renderHome();
     bindUI(view);
   } else if (parts[0] === 'u' && parts[1]) {
-    view.innerHTML = await renderProfile(parts[1]);
-    bindProfile(view);
+    view.className = 'view view-bleed';
+    view.innerHTML = await renderProfile(decodeURIComponent(parts[1]));
+    bindProfile(view, route);
   } else if (parts[0] === 'm' && parts[1] && parts[2]) {
     view.className = 'view view-bleed';
     view.innerHTML = await renderMedia(parts[1], parts[2]);
@@ -138,26 +139,6 @@ function bindLanding(view) {
       view.querySelectorAll('.auth-panel').forEach(p => p.hidden = true);
       view.querySelector(`#${btn.dataset.tab}`).hidden = false;
     };
-  });
-}
-
-function bindProfile(view) {
-  view.querySelector('#signOutBtn')?.addEventListener('click', async () => {
-    const { signOut } = await import('./auth.js');
-    await signOut();
-  });
-
-  view.querySelector('#profileForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = e.target.querySelector('button[type=submit]');
-    btn.disabled = true;
-    const { error } = await window.supabase.from('profiles').update({
-      display_name: e.target.display_name.value.trim() || null,
-      bio: e.target.bio.value.trim() || null,
-    }).eq('id', currentUser.id);
-    btn.disabled = false;
-    if (error) return showFormError(view, '#profileMsg', error.message);
-    route(); // re-render with new values
   });
 }
 

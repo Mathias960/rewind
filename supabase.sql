@@ -66,3 +66,27 @@ select u.id,
 from auth.users u
 where not exists (select 1 from profiles p where p.id = u.id)
 on conflict do nothing;
+
+-- ── v3 ─ profile customisation + avatar storage ───────────────────────────
+alter table public.profiles
+  add column if not exists banner_url text check (banner_url is null or banner_url ~ '^https://image\.tmdb\.org/t/p/'),
+  add column if not exists accent text check (accent is null or accent ~ '^#[0-9a-fA-F]{6}$'),
+  add column if not exists location text check (char_length(location) <= 40),
+  add column if not exists website text check (website is null or (website ~ '^https?://' and char_length(website) <= 120)),
+  add column if not exists favorites jsonb not null default '[]'::jsonb check (jsonb_typeof(favorites) = 'array' and jsonb_array_length(favorites) <= 4);
+
+alter table public.profiles
+  add constraint profiles_bio_len check (char_length(bio) <= 300) not valid,
+  add constraint profiles_display_len check (char_length(display_name) <= 40) not valid,
+  add constraint profiles_avatar_src check (avatar_url is null or avatar_url ~ '^https://mlyvhtsnwxerobosdyuy\.supabase\.co/storage/v1/object/public/avatars/') not valid;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 2097152, array['image/jpeg','image/png','image/webp','image/gif'])
+on conflict (id) do nothing;
+
+create policy "avatars owner insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatars owner update" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatars owner delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);

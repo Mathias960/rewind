@@ -21,16 +21,11 @@ export async function initAuth() {
 }
 
 export async function signUp(email, password, username) {
-  const { data, error } = await window.supabase.auth.signUp({ email, password });
-  if (error) throw error;
-
-  // Create profile row
-  await window.supabase.from('profiles').insert({
-    id: data.user.id,
-    username: username.toLowerCase().trim(),
-    display_name: username,
+  // Profile row is created by the on_auth_user_created trigger (supabase.sql v2)
+  const { data, error } = await window.supabase.auth.signUp({
+    email, password, options: { data: { username: username.toLowerCase().trim() } },
   });
-
+  if (error) throw error;
   return data;
 }
 

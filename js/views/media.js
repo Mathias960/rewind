@@ -76,6 +76,7 @@ export async function renderMedia(type, id) {
           </label>
 
           <button type="submit" class="btn-primary">Save</button>
+          <div class="form-msg" id="logMsg"></div>
         </form>
       </div>
 

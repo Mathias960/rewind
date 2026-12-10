@@ -57,7 +57,11 @@ async function route() {
 
   document.body.className = '';
 
-  if (path === '/home') {
+  if (path === '/me') {
+    const { data } = await window.supabase.from('profiles').select('username').eq('id', currentUser.id).maybeSingle();
+    if (data) location.replace(`#/u/${encodeURIComponent(data.username)}`);
+    else view.innerHTML = `<div class="error-wrap"><h2>No profile yet</h2><p class="muted">Your profile row is missing. Run the v2 block of supabase.sql.</p></div>`;
+  } else if (path === '/home') {
     view.innerHTML = await renderHome();
   } else if (parts[0] === 'u' && parts[1]) {
     view.innerHTML = await renderProfile(parts[1]);
@@ -125,7 +129,7 @@ function bindLanding(view) {
       e.target.innerHTML = `
         <div class="email-sent">
           <div class="email-sent-icon">✉</div>
-          <p>Confirmation email sent to <b>${email}</b>.</p>
+          <p>Confirmation email sent to <b>${esc(email)}</b>.</p>
           <p class="email-sent-sub">Click the link in the email to activate your account.</p>
         </div>`;
     } catch (err) {
@@ -145,10 +149,22 @@ function bindLanding(view) {
 }
 
 function bindProfile(view) {
-  view.querySelectorAll('.log-btn').forEach(btn => {
-    btn.onclick = () => {
-      location.hash = `#/m/${btn.dataset.type}/${btn.dataset.id}`;
-    };
+  view.querySelector('#signOutBtn')?.addEventListener('click', async () => {
+    const { signOut } = await import('./auth.js');
+    await signOut();
+  });
+
+  view.querySelector('#profileForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    const { error } = await window.supabase.from('profiles').update({
+      display_name: e.target.display_name.value.trim() || null,
+      bio: e.target.bio.value.trim() || null,
+    }).eq('id', currentUser.id);
+    btn.disabled = false;
+    if (error) return showFormError(view, '#profileMsg', error.message);
+    route(); // re-render with new values
   });
 }
 
@@ -169,7 +185,7 @@ function bindMedia(view) {
     const data = Object.fromEntries(new FormData(e.target));
     const btn = e.target.querySelector('button[type=submit]');
     btn.disabled = true;
-    await window.supabase.from('entries').upsert({
+    const { error } = await window.supabase.from('entries').upsert({
       user_id: currentUser.id,
       media_type: data.media_type,
       media_id: data.media_id,
@@ -179,6 +195,12 @@ function bindMedia(view) {
       rating: data.rating ? parseFloat(data.rating) : null,
       review: data.review || null,
     }, { onConflict: 'user_id,media_type,media_id' });
+    if (error) {
+      btn.disabled = false;
+      btn.textContent = 'Save';
+      return showFormError(view, '#logMsg', error.code === '23503' ? 'Profile missing — run the v2 block of supabase.sql.' : error.message);
+    }
+    showFormError(view, '#logMsg', '');
     btn.textContent = 'Saved ✓';
     setTimeout(() => { btn.disabled = false; btn.textContent = 'Save'; }, 1500);
   });

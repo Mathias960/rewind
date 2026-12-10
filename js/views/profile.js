@@ -23,12 +23,29 @@ export async function renderProfile(username) {
   return `
   <div class="profile-wrap">
     <div class="profile-header">
-      <div class="profile-avatar">${(profile.display_name || username)[0].toUpperCase()}</div>
+      <div class="profile-avatar">${esc((profile.display_name || username)[0].toUpperCase())}</div>
       <div class="profile-info">
         <h1 class="profile-name">${esc(profile.display_name || username)}</h1>
         <div class="profile-handle">@${esc(username)}</div>
         ${profile.bio ? `<p class="profile-bio">${esc(profile.bio)}</p>` : ''}
-        ${isMe ? `<a href="#/diary" class="btn-sm">Edit diary</a>` : ''}
+        ${isMe ? `
+        <div class="profile-actions">
+          <a href="#/diary" class="btn-sm">Diary</a>
+          <button type="button" class="btn-sm" id="signOutBtn">Sign out</button>
+        </div>
+        <details class="profile-edit">
+          <summary class="btn-sm">Edit profile</summary>
+          <form id="profileForm" class="log-form">
+            <label>Display name
+              <input name="display_name" maxlength="40" value="${esc(profile.display_name || '')}">
+            </label>
+            <label>Bio
+              <textarea name="bio" rows="3" maxlength="300">${esc(profile.bio || '')}</textarea>
+            </label>
+            <button type="submit" class="btn-primary">Save</button>
+            <div class="form-msg" id="profileMsg"></div>
+          </form>
+        </details>` : ''}
       </div>
       <div class="profile-stats">
         <div class="stat-block"><span class="stat-n">${stats.total}</span><span class="stat-l">Logged</span></div>
@@ -36,6 +53,7 @@ export async function renderProfile(username) {
         <div class="stat-block"><span class="stat-n">${stats.series}</span><span class="stat-l">Series</span></div>
         <div class="stat-block"><span class="stat-n">${stats.anime}</span><span class="stat-l">Anime</span></div>
         <div class="stat-block"><span class="stat-n">${stats.books}</span><span class="stat-l">Books</span></div>
+        <div class="stat-block"><span class="stat-n">${stats.avg}</span><span class="stat-l">Avg ★</span></div>
       </div>
     </div>
 
@@ -56,7 +74,9 @@ export async function renderProfile(username) {
 }
 
 function computeStats(entries) {
+  const rated = entries.filter(e => e.rating);
   return {
+    avg: rated.length ? (rated.reduce((s, e) => s + +e.rating, 0) / rated.length).toFixed(1) : '–',
     total: entries.length,
     films: entries.filter(e => e.media_type === 'film').length,
     series: entries.filter(e => e.media_type === 'series').length,

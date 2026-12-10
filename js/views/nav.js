@@ -1,4 +1,5 @@
 import { currentUser } from '../auth.js';
+import { esc } from '../utils.js';
 
 export function renderNav() {
   return `
@@ -11,8 +12,8 @@ export function renderNav() {
       <a data-href="#/diary" class="nav-link">Diary</a>
     </div>
     <div class="nav-right">
-      <a data-href="#/u/${currentUser?.user_metadata?.username || currentUser?.id}" class="nav-avatar" title="Profile">
-        <span class="avatar-dot">${(currentUser?.user_metadata?.username || 'U')[0].toUpperCase()}</span>
+      <a data-href="#/me" class="nav-avatar" title="Profile">
+        <span class="avatar-dot">${esc((currentUser?.user_metadata?.username || currentUser?.email || 'U')[0].toUpperCase())}</span>
       </a>
     </div>
   </nav>`;

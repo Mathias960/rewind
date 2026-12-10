@@ -127,3 +127,14 @@ alter table public.entries
   add column if not exists watched_on date,
   add column if not exists updated_at timestamptz not null default now();
 alter table public.entries add constraint entries_review_len check (review is null or char_length(review) <= 4000) not valid;
+
+-- ── v8: profile designer (applied as migrations profile_designs_v1,
+--    profile_designs_image_fields, profile_designs_more_image_hosts) ──
+-- public.profile_designs(user_id, kind 'draft'|'published', data jsonb, updated_at)
+--   PK (user_id, kind); RLS: published rows public, drafts owner-only; owner-only writes.
+--   check valid_profile_design(data): version, hex colours, widget types and text sizes,
+--     image URLs restricted to known hosts, no javascript:/data: strings, 64 KB max.
+--   check valid_design_images(data): banner / background / avatar images on allowed hosts.
+--   check published_is_public: the published copy has no identity and no private widget.
+-- profiles_username_format: username ~ '^[a-z0-9_]{2,24}$' (not valid: existing rows untouched).
+-- Full function bodies: see the Supabase migrations of the same names.

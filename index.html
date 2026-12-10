@@ -10,8 +10,9 @@
 </head>
 <body>
   <div id="app">
-    <div id="loader" class="loader-screen">
-      <div class="loader-logo">REWIND</div>
+    <div id="loader" class="loader-screen" role="status" aria-label="Chargement">
+      <div class="loader-word" aria-hidden="true"><span>R</span><span>e</span><span>w</span><span>i</span><span>n</span><span>d</span></div>
+      <div class="loader-bar" aria-hidden="true"><i></i></div>
     </div>
   </div>
 
@@ -20,12 +21,16 @@
     import { SUPABASE_URL, SUPABASE_ANON_KEY } from './js/config.js';
     import { initRouter } from './js/router.js';
     import { initAuth } from './js/auth.js';
+    import { initMotion } from './js/motion.js';
 
     window.supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     await initAuth();
     await initRouter();
+    initMotion();
 
-    document.getElementById('loader')?.remove();
+    const loader = document.getElementById('loader');
+    loader?.classList.add('done');
+    setTimeout(() => loader?.remove(), 1100);
   </script>
 </body>
 </html>

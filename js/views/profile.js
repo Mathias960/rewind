@@ -126,53 +126,93 @@ export async function renderProfile(username) {
   const avg = rated.length ? (rated.reduce((s, e) => s + +e.rating, 0) / rated.length).toFixed(1) : '–';
   const count = (t) => list.filter(e => e.media_type === t).length;
 
+  const name = profile.display_name || profile.username;
+  const bs = badges(profile, list);
+  const links = (profile.links || []).map(linkInfo).filter(Boolean);
+  const since = new Date(profile.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const split = [['film', 'Films'], ['series', 'Séries'], ['anime', 'Anime'], ['book', 'Livres'], ['music', 'Albums'], ['game', 'Jeux']]
+    .map(([t, l]) => [t, l, count(t)]).filter(([, , c]) => c);
+
   return `
   <div class="pf${themed(profile) ? ' pf-themed' : ''}" style="${vars(profile)}">
-    <div class="pf-top">${bannerHtml(profile)}</div>
+    <div class="pf-aura" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <section class="pf-top">
+      ${bannerHtml(profile)}
+      <div class="pf-hero">
+        ${avatarHtml(profile, '', 'av-xl')}
+        <div class="pf-hero-id">
+          ${profile.status_text ? `<p class="pf-bubble"><span>${esc(profile.status_emoji || '')}</span>${esc(profile.status_text)}</p>` : ''}
+          <h1 class="pf-giant font-${pick(FONTS, profile.name_font)} nfx-${pick(NAME_FX, profile.name_effect)}">${esc(name)}</h1>
+          <p class="pf-sub">
+            <span>@${esc(profile.username)}</span>
+            ${profile.pronouns ? `<span>${esc(profile.pronouns)}</span>` : ''}
+            <span>Membre depuis le ${esc(since)}</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
     <div class="pf-layout">
-      <aside class="pcard">
-        ${avatarHtml(profile, '', 'av-lg')}
-        <div class="pc-body">
-          ${identityHtml(profile, list)}
+      <aside class="pf-side">
+        <div class="glass">
+          ${bs.length ? `<h3>Badges</h3><ul class="pc-badges pc-badges-lg">${bs.map(([k, label, why]) => `
+            <li class="badge badge-${k}" tabindex="0" aria-label="${esc(label)} : ${esc(why)}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BADGE_ICON[k]}</svg>
+              <span class="tip"><b>${esc(label)}</b>${esc(why)}</span>
+            </li>`).join('')}</ul>` : ''}
+          <h3>À propos de moi</h3>
+          <p class="pc-bio">${profile.bio ? esc(profile.bio) : `<span class="muted">${isMe ? 'Raconte ce que tu aimes regarder, lire ou écouter.' : 'Pas encore de bio.'}</span>`}</p>
+          ${links.length ? `<h3>Liens</h3><ul class="pc-links">${links.map(l => `
+            <li><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow ugc">
+              <i style="background:${l.color}" aria-hidden="true">${esc(l.name[0])}</i>
+              <span><b>${esc(l.name)}</b>${esc(l.handle)}</span>
+            </a></li>`).join('')}</ul>` : ''}
           ${isMe ? `
           <div class="pc-actions">
             <button type="button" class="btn-main" id="editProfileBtn">Modifier le profil</button>
-            <button type="button" class="btn-ghost" id="signOutBtn">Se déconnecter</button>
+            <button type="button" class="btn-ghost" id="signOutBtn" aria-label="Se déconnecter">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+            </button>
           </div>` : ''}
         </div>
       </aside>
 
       <div class="pf-main">
-        <dl class="pf-stats">
-          <div><dt>Titres</dt><dd>${list.length}</dd></div>
-          <div><dt>Films</dt><dd>${count('film')}</dd></div>
-          <div><dt>Séries</dt><dd>${count('series')}</dd></div>
-          <div><dt>Anime</dt><dd>${count('anime')}</dd></div>
-          <div><dt>Livres</dt><dd>${count('book')}</dd></div>
-          <div><dt>Note moyenne</dt><dd>${avg}${rated.length ? '<small>/5</small>' : ''}</dd></div>
-        </dl>
+        <section class="pf-stats">
+          <div class="pf-stat-big"><dd data-count="${list.length}">${list.length}</dd><dt>titres dans le journal</dt></div>
+          <div class="pf-stat-big"><dd data-count="${avg === '–' ? 0 : avg}">${avg}</dd><dt>note moyenne sur 5</dt></div>
+          <div class="pf-stat-big"><dd data-count="${list.filter(e => e.review).length}">${list.filter(e => e.review).length}</dd><dt>avis écrits</dt></div>
+          ${split.length ? `
+          <div class="pf-split">
+            <div class="pf-split-bar">${split.map(([t, , c]) => `<i class="sp-${t}" style="flex:${c}"></i>`).join('')}</div>
+            <ul>${split.map(([t, l, c]) => `<li><i class="sp-${t}"></i>${l}<b>${c}</b></li>`).join('')}</ul>
+          </div>` : ''}
+        </section>
 
-        <section class="pf-section">
+        ${favs.length || isMe ? `<section class="pf-section">
           <h2 class="rail-title">Vitrine</h2>
           <div class="pf-favs">
-            ${[0, 1, 2, 3].map(i => favs[i] ? card(favs[i]) : `
-              <div class="fav-empty">${isMe ? '<button type="button" data-open-edit="showcase">+ Ajouter</button>' : ''}</div>`).join('')}
+            ${[0, 1, 2, 3].map(i => favs[i] ? `
+              <a class="fan" href="#/m/${esc(favs[i].type)}/${esc(String(favs[i].id))}" data-tilt style="--r:${[-7, -2.5, 2.5, 7][i]}deg">
+                <img src="${esc(hq(favs[i].poster, 'w500'))}" alt="${esc(favs[i].title)}" loading="lazy">
+                <span class="fan-shine" aria-hidden="true"></span>
+              </a>` : `
+              <div class="fan fan-empty" style="--r:${[-7, -2.5, 2.5, 7][i]}deg">${isMe ? '<button type="button" data-open-edit="showcase">+ Ajouter</button>' : ''}</div>`).join('')}
           </div>
-        </section>
+        </section>` : ''}
 
         <section class="pf-section">
           <h2 class="rail-title">Derniers titres notés</h2>
           ${list.length ? `
           <div class="grid">
             ${list.slice(0, 30).map(e => `
-            <a href="#/m/${esc(e.media_type)}/${esc(e.media_id)}" class="card">
+            <a href="#/m/${esc(e.media_type)}/${esc(e.media_id)}" class="card" data-type="${esc(e.media_type)}">
               <div class="card-poster">
                 ${e.media_poster ? `<img src="${esc(hq(e.media_poster))}" alt="" loading="lazy">` : '<div class="no-poster"></div>'}
+                ${e.rating ? `<span class="score score-${e.rating >= 4 ? 'hi' : e.rating >= 3 ? 'mid' : 'lo'}"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>${e.rating}</span>` : ''}
               </div>
-              <div class="card-text">
-                <b>${esc(e.media_title)}</b>
-                <span>${e.rating ? `<span class="pf-stars">${'★'.repeat(Math.round(e.rating))}</span>` : esc(typeLabel(e.media_type))}</span>
-              </div>
+              <div class="card-text"><b>${esc(e.media_title)}</b><span>${esc(typeLabel(e.media_type))}</span></div>
             </a>`).join('')}
           </div>` : `<p class="muted">${isMe ? 'Ouvre la fiche d’un film et donne ta note : il apparaîtra ici.' : 'Aucun titre noté pour l’instant.'}</p>`}
         </section>
@@ -191,7 +231,7 @@ const opt = (name, list, cur, cls = '') => list.map(([k, l]) =>
 function editor(p) {
   const links = [...(p.links || []), '', '', '', '', '', ''].slice(0, 6);
   return `
-  <dialog class="studio" id="editDlg" aria-labelledby="editTitle">
+  <dialog class="studio" id="editDlg" aria-labelledby="editTitle" data-lenis-prevent>
     <form id="profileForm" class="studio-form" novalidate>
       <header class="studio-head">
         <h2 id="editTitle">Modifier le profil</h2>
@@ -231,10 +271,13 @@ function editor(p) {
 
             <div class="field">Statut personnalisé
               <div class="status-row">
-                <input name="status_emoji" class="emoji-in" maxlength="16" value="${esc(p.status_emoji || '')}" aria-label="Emoji du statut" placeholder="🙂">
+                <button type="button" class="emoji-btn" id="emojiBtn" aria-label="Choisir un emoji" aria-expanded="false">${esc(p.status_emoji || '🙂')}</button>
+                <input type="hidden" name="status_emoji" value="${esc(p.status_emoji || '')}">
                 <input name="status_text" maxlength="80" value="${esc(p.status_text || '')}" placeholder="En train de regarder…" aria-label="Texte du statut">
               </div>
-              <div class="emoji-quick">${STATUS_EMOJI.map(e => `<button type="button" data-emoji="${e}" aria-label="Choisir ${e}">${e}</button>`).join('')}</div>
+              <div class="emoji-pop" id="emojiPop" hidden data-lenis-prevent></div>
+              <div class="emoji-quick">${STATUS_EMOJI.map(e => `<button type="button" data-emoji="${e}" aria-label="Choisir ${e}">${e}</button>`).join('')}
+                <button type="button" class="link-btn" data-emoji="">Sans emoji</button></div>
             </div>
 
             <label class="field">À propos de moi<textarea name="bio" rows="4" maxlength="300">${esc(p.bio || '')}</textarea><small class="count" data-count="bio"></small></label>
@@ -355,7 +398,25 @@ export function bindProfile(view, rerender) {
   form.addEventListener('input', draw);
   form.addEventListener('change', draw);
 
-  dlg.querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => { form.status_emoji.value = b.dataset.emoji; draw(); });
+  const emojiBtn = dlg.querySelector('#emojiBtn');
+  const pop = dlg.querySelector('#emojiPop');
+  const setEmoji = (e) => { form.status_emoji.value = e; emojiBtn.textContent = e || '🙂'; draw(); };
+  dlg.querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => setEmoji(b.dataset.emoji));
+  // Full emoji library with French search ("papillon" → 🦋), loaded on first open
+  emojiBtn.onclick = async () => {
+    const open = pop.hidden;
+    pop.hidden = !open;
+    emojiBtn.setAttribute('aria-expanded', open);
+    if (!open || pop.firstChild) return;
+    pop.textContent = 'Chargement des emojis…';
+    const V = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@1.30.0';
+    const [{ Picker }, { default: fr }] = await Promise.all([import(`${V}/index.js`), import(`${V}/i18n/fr.js`)]);
+    const picker = new Picker({ locale: 'fr', i18n: fr, dataSource: 'https://cdn.jsdelivr.net/npm/emoji-picker-element-data@1/fr/emojibase/data.json' });
+    picker.classList.add('dark');
+    picker.addEventListener('emoji-click', (e) => { setEmoji(e.detail.unicode); pop.hidden = true; emojiBtn.setAttribute('aria-expanded', 'false'); });
+    pop.textContent = '';
+    pop.append(picker);
+  };
   dlg.querySelectorAll('.theme-sw').forEach(b => b.onclick = () => {
     const [a, c] = b.dataset.t.split(',');
     form.theme_primary.value = a; form.theme_accent.value = c; form.theme_on.checked = true; draw();

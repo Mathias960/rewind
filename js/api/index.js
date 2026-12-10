@@ -4,6 +4,8 @@ import { searchSeries, popularSeries, fetchSeries } from './tvmaze.js';
 import { searchAnime, topAnime, fetchAnime } from './jikan.js';
 import { searchMusic, fetchMusic } from './musicbrainz.js';
 import { fetchBook } from './tmdb.js';
+import { games, searchGames, fetchGame } from './games.js';
+import { albums, searchAlbums, fetchAlbum } from './deezer.js';
 
 // OpenLibrary search
 export async function searchBooks(query) {
@@ -26,7 +28,8 @@ export async function search(query, type = '') {
     case 'series': return hasKey() ? tmdbSearch(query, 'series') : searchSeries(query);
     case 'anime':  return hasKey() ? tmdbSearch(query, 'anime') : searchAnime(query);
     case 'book':   return searchBooks(query);
-    case 'music':  return searchMusic(query);
+    case 'music':  return searchAlbums(query);
+    case 'game':   return searchGames(query);
     default: {
       if (hasKey()) return tmdbSearch(query);
       const [films, series, anime] = await Promise.all([
@@ -56,7 +59,8 @@ export async function catalog(type = '') {
         poster: `https://covers.openlibrary.org/b/id/${w.cover_id}-M.jpg`,
       }));
     }
-    case 'music': return searchMusic('best album');
+    case 'music': return albums('chart');
+    case 'game':  return games('new');
     default: return hasKey() ? trending() : (async () => {
       const [anime, series] = await Promise.all([topAnime(), popularSeries()]);
       return [...anime.slice(0, 10), ...series.slice(0, 10)];
@@ -70,7 +74,25 @@ export async function fetchMedia(type, id) {
     case 'series': return hasKey() ? tmdbFetchMedia('series', id) : fetchSeries(id);
     case 'anime':  return hasKey() ? tmdbFetchMedia('anime', id) : fetchAnime(id);
     case 'book':   return fetchBook(id);
-    case 'music':  return fetchMusic(id);
+    case 'music':  return /^\d+$/.test(id) ? fetchAlbum(id) : fetchMusic(id);
+    case 'game':   return fetchGame(id);
     default: return null;
   }
+}
+
+// OpenLibrary shelves: daily/weekly trending or a subject
+export async function books(kind = 'daily') {
+  const url = kind.startsWith('subject:')
+    ? `https://openlibrary.org/subjects/${encodeURIComponent(kind.slice(8))}.json?limit=30&sort=rating`
+    : `https://openlibrary.org/trending/${kind}.json?limit=30`;
+  const r = await fetch(url).catch(() => null);
+  const data = r?.ok ? await r.json().catch(() => null) : null;
+  return (data?.works || []).filter(w => w.cover_id || w.cover_i).map(w => ({
+    id: w.key.replace('/works/', ''),
+    type: 'book',
+    title: w.title,
+    year: String(w.first_publish_year || ''),
+    sub: (w.authors?.[0]?.name || w.author_name?.[0] || ''),
+    poster: `https://covers.openlibrary.org/b/id/${w.cover_id || w.cover_i}-L.jpg`,
+  }));
 }

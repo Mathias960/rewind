@@ -46,6 +46,8 @@ export async function renderMedia(type, id) {
             ${media.trailer ? `<button type="button" class="btn-main" id="trailerBtn" data-key="${esc(media.trailer)}">
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>
               Bande-annonce</button>` : ''}
+            ${media.steamUrl ? `<a class="btn-ghost" href="${esc(media.steamUrl)}" target="_blank" rel="noopener">Voir sur Steam</a>` : ''}
+            ${media.deezerUrl ? `<a class="btn-ghost" href="${esc(media.deezerUrl)}" target="_blank" rel="noopener">Écouter sur Deezer</a>` : ''}
             <button type="button" class="btn-ghost" id="rateBtn">${entry ? 'Modifier ma note' : 'Noter'}</button>
           </div>
           ${media.tagline ? `<p class="m-tagline">${esc(media.tagline)}</p>` : ''}
@@ -75,9 +77,12 @@ export async function renderMedia(type, id) {
             </div>
           </header>
           <div class="rail-track">
-            ${media.cast.map(c => `
+            ${media.cast.map((c, i) => `
             <div class="person">
-              ${c.photo ? `<img src="${esc(c.photo)}" alt="" loading="lazy">` : `<div class="person-empty">${esc(c.name[0])}</div>`}
+              <div class="person-img">
+                ${c.photo ? `<img src="${esc(c.photo)}" alt="" loading="lazy">` : `<div class="person-empty">${esc(c.name[0])}</div>`}
+                ${i < 3 ? '<span class="person-star">Tête d’affiche</span>' : ''}
+              </div>
               <b>${esc(c.name)}</b>
               ${c.role ? `<span>${esc(c.role)}</span>` : ''}
             </div>`).join('')}
@@ -128,7 +133,7 @@ export async function renderMedia(type, id) {
       </aside>
     </div>
 
-    <dialog class="trailer" id="trailerDlg">
+    <dialog class="trailer" id="trailerDlg" data-lenis-prevent>
       <button type="button" class="trailer-close" aria-label="Fermer">✕</button>
       <div class="trailer-frame"></div>
     </dialog>

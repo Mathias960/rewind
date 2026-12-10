@@ -1,4 +1,4 @@
-import { list } from '../api/tmdb.js';
+import { list, genreOfDay } from '../api/tmdb.js';
 import { catalog } from '../api/index.js';
 import { esc } from '../utils.js';
 import { hero, rail, card } from './ui.js';
@@ -8,7 +8,10 @@ const PAGES = {
     hero: 'popular-film', kicker: 'Film populaire',
     rails: [
       ['Top 10 des films cette semaine', 'list:trending-film', { top10: true }],
+      [`Le genre du jour : ${genreOfDay()[1]}`, 'list:genre-day', { sub: 'Un nouveau genre chaque jour' }],
       ['En ce moment au cinéma', 'list:now-playing'],
+      ['Pépites du jour', 'list:gems', { sub: 'Une sélection différente chaque jour' }],
+      ['Cinéma français récent', 'list:french'],
       ['Bientôt en salle', 'list:upcoming', { showDate: true }],
       ['Les mieux notés de tous les temps', 'list:top-film', { sub: 'Moyenne des votes TMDB, plus de 300 votes' }],
       ['Oscar du meilleur film', 'award:oscar', { sub: 'Les derniers lauréats, du plus récent au plus ancien' }],
@@ -21,6 +24,8 @@ const PAGES = {
     rails: [
       ['Top 10 des séries cette semaine', 'list:trending-series', { top10: true }],
       ['Nouveaux épisodes cette semaine', 'list:on-air'],
+      ['Pépites du jour', 'list:gems-series', { sub: 'Une sélection différente chaque jour' }],
+      ['Séries coréennes', 'list:korean'],
       ['Les mieux notées de tous les temps', 'list:top-series', { sub: 'Moyenne des votes TMDB' }],
       ['Les plus populaires', 'list:popular-series'],
     ],
@@ -30,24 +35,63 @@ const PAGES = {
     rails: [
       ['Top 10 des anime', 'list:popular-anime', { top10: true }],
       ['En cours de diffusion', 'list:airing-anime'],
+      ['Tout juste sortis', 'list:anime-new'],
       ['Les mieux notés', 'list:top-anime', { sub: 'Plus de 300 votes sur TMDB' }],
       ['Films d’animation japonais', 'list:anime-film'],
     ],
   },
+  game: {
+    hero: 'games:sellers', kicker: 'Meilleure vente Steam',
+    rails: [
+      ['Top 10 des jeux les plus joués', 'games:top', { top10: true, sub: 'Joueurs connectés sur Steam, mis à jour chaque jour' }],
+      ['Meilleures ventes', 'games:sellers'],
+      ['Nouveautés', 'games:new'],
+      ['Bientôt disponibles', 'games:soon'],
+      ['Encore plus joués', 'games:top-rest'],
+    ],
+  },
+  music: {
+    title: ['Musique', 'Les albums qui tournent en ce moment'],
+    rails: [
+      ['Top 10 des albums', 'music:chart', { top10: true }],
+      ['Nouveautés', 'music:releases'],
+      ['Rap', 'music:rap'],
+    ],
+  },
+  book: {
+    title: ['Livres', 'Ce que tout le monde lit en ce moment'],
+    rails: [
+      ['Top 10 du jour', 'books:daily', { top10: true }],
+      ['Tendances de la semaine', 'books:weekly'],
+      ['Fantasy', 'books:subject:fantasy'],
+      ['Manga', 'books:subject:manga'],
+      ['Science-fiction', 'books:subject:science_fiction'],
+      ['Polars et thrillers', 'books:subject:thrillers'],
+      ['Romance', 'books:subject:romance'],
+    ],
+  },
 };
 
-const SIMPLE = { book: ['Livres', 'Les livres les plus consultés aujourd’hui sur OpenLibrary'], music: ['Musique', 'Des albums à découvrir'] };
+const SIMPLE = {};
 
 export async function renderCatalog(type = 'film') {
   const page = PAGES[type];
+  if (page?.title) {
+    return `
+    <div class="page-head page-head-bleed">
+      <h1 class="page-title">${esc(page.title[0])}</h1>
+      <p class="page-sub">${esc(page.title[1])}</p>
+    </div>
+    <div class="shelves shelves-flat">${page.rails.map(([t, src, o]) => rail(t, src, o)).join('')}</div>`;
+  }
   if (page) {
-    const items = await list(page.hero);
+    const items = page.hero.startsWith('games:') ? await (await import('../api/games.js')).games(page.hero.slice(6)) : await list(page.hero);
     return `
     ${hero(items, page.kicker)}
     <div class="shelves">${page.rails.map(([t, src, o]) => rail(t, src, o)).join('')}</div>`;
   }
 
-  const [title, sub] = SIMPLE[type] || SIMPLE.book;
+  const [title, sub] = SIMPLE[type] || ['Catalogue', ''];
   const items = await catalog(type);
   return `
   <div class="page-head">

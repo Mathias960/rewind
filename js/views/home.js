@@ -1,4 +1,4 @@
-import { list } from '../api/tmdb.js';
+import { list, genreOfDay } from '../api/tmdb.js';
 import { esc, hq } from '../utils.js';
 import { hero, rail } from './ui.js';
 
@@ -16,12 +16,18 @@ export async function renderHome() {
   ${hero(heroItems, 'Tendance aujourd’hui')}
   <div class="shelves">
     ${rail('Top 10 des films cette semaine', 'list:trending-film', { top10: true })}
+    ${rail(`Le genre du jour : ${genreOfDay()[1]}`, 'list:genre-day', { sub: 'Un nouveau genre chaque jour' })}
     ${rail('En ce moment au cinéma', 'list:now-playing')}
     ${rail('Les séries dont tout le monde parle', 'list:trending-series')}
-    ${rail('Les mieux notés de tous les temps', 'list:top-film', { sub: 'Moyenne des votes TMDB, plus de 300 votes' })}
-    ${rail('Oscar du meilleur film', 'award:oscar', { sub: 'Les derniers lauréats, du plus récent au plus ancien' })}
     ${rail('Anime populaires', 'list:popular-anime')}
+    ${rail('Les jeux les plus joués', 'games:top', { sub: 'Classement Steam, mis à jour chaque jour' })}
+    ${rail('Les albums les plus écoutés', 'music:chart', { sub: 'Classement Deezer du jour' })}
+    ${rail('Pépites du jour', 'list:gems', { sub: 'Des films très bien notés, une sélection différente chaque jour' })}
+    ${rail('Les livres du moment', 'books:daily', { sub: 'Les plus consultés aujourd’hui' })}
+    ${rail('Oscar du meilleur film', 'award:oscar', { sub: 'Les derniers lauréats, du plus récent au plus ancien' })}
+    ${rail('Séries coréennes', 'list:korean')}
     ${rail('Palme d’or', 'award:palme', { sub: 'Les derniers films primés à Cannes' })}
+    ${rail('Nouveautés musicales', 'music:releases')}
     ${rail('Bientôt en salle', 'list:upcoming', { showDate: true })}
     ${activity(entries || [])}
   </div>`;

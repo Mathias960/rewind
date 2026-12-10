@@ -1,0 +1,59 @@
+// Deezer has no CORS headers but supports JSONP, which works from a static site.
+let n = 0;
+const cache = new Map();
+function jsonp(path) {
+  if (cache.has(path)) return cache.get(path);
+  const p = new Promise((resolve) => {
+    const cb = `__dz${Date.now()}_${n++}`;
+    const s = document.createElement('script');
+    const done = (v) => { delete window[cb]; s.remove(); clearTimeout(t); resolve(v); };
+    const t = setTimeout(() => done(null), 8000);
+    window[cb] = (data) => done(data?.error ? null : data);
+    s.src = `https://api.deezer.com${path}${path.includes('?') ? '&' : '?'}output=jsonp&callback=${cb}`;
+    s.onerror = () => done(null);
+    document.head.append(s);
+  });
+  cache.set(path, p);
+  return p;
+}
+
+const album = (a) => ({
+  id: String(a.id),
+  type: 'music',
+  title: a.title,
+  year: (a.release_date || '').slice(0, 4),
+  poster: a.cover_xl || a.cover_big || '',
+  backdrop: '',
+  sub: a.artist?.name || '',
+  score: null,
+});
+
+export async function albums(kind = 'chart') {
+  const path = { chart: '/chart/0/albums?limit=30', releases: '/editorial/0/releases?limit=30', rap: '/chart/116/albums?limit=30' }[kind];
+  const data = await jsonp(path);
+  return (data?.data || []).filter(a => a.cover_xl).map(album);
+}
+
+export async function searchAlbums(q) {
+  const data = await jsonp(`/search/album?q=${encodeURIComponent(q)}&limit=18`);
+  return (data?.data || []).filter(a => a.cover_xl).map(album);
+}
+
+export async function fetchAlbum(id) {
+  if (!/^\d+$/.test(id)) return null;
+  const a = await jsonp(`/album/${id}`);
+  if (!a?.id) return null;
+  const mins = Math.round((a.duration || 0) / 60);
+  return {
+    title: a.title,
+    original: a.artist?.name || '',
+    year: (a.release_date || '').slice(0, 4),
+    poster: a.cover_xl || '',
+    backdrop: a.artist?.picture_xl || '',
+    overview: (a.tracks?.data || []).slice(0, 12).map((t, i) => `${i + 1}. ${t.title}`).join('\n'),
+    genres: (a.genres?.data || []).map(g => g.name).slice(0, 3),
+    director: a.artist?.name ? [a.artist.name] : [],
+    runtime: mins ? `${a.nb_tracks} titres, ${mins} min` : '',
+    deezerUrl: a.link,
+  };
+}

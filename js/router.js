@@ -1,6 +1,6 @@
 import { currentUser } from './auth.js';
 import { esc } from './utils.js';
-import { renderLanding } from './views/landing.js';
+import { renderLanding, hydrateLanding } from './views/landing.js';
 import { renderHome } from './views/home.js';
 import { renderProfile, bindProfile } from './views/profile.js';
 import { renderMedia, bindMediaExtras } from './views/media.js';
@@ -9,6 +9,7 @@ import { renderDiary } from './views/diary.js';
 import { renderCatalog } from './views/catalog.js';
 import { renderNav, bindNav } from './views/nav.js';
 import { bindUI, card } from './views/ui.js';
+import { transition, toTop } from './motion.js';
 
 const app = document.getElementById('app');
 
@@ -18,7 +19,10 @@ function getRoute() {
   return { path: hash, parts };
 }
 
-async function route() {
+// Each navigation renders inside a view transition (cross-fade) when supported
+function route() { return transition(render); }
+
+async function render() {
   const { path, parts } = getRoute();
 
   if (!currentUser && path !== '/') {
@@ -48,12 +52,13 @@ async function route() {
 
   view.innerHTML = '';
   view.className = 'view';
-  scrollTo(0, 0);
+  toTop();
 
   if (!currentUser || path === '/') {
     document.body.className = 'landing';
     view.innerHTML = renderLanding();
     bindLanding(view);
+    hydrateLanding(view);
     return;
   }
 
@@ -85,7 +90,7 @@ async function route() {
     bindDiary(view);
   } else if (path.startsWith('/catalog')) {
     const type = new URLSearchParams(path.split('?')[1] || '').get('type') || 'film';
-    view.className = ['film', 'series', 'anime'].includes(type) ? 'view view-bleed' : 'view';
+    view.className = 'view view-bleed';
     view.innerHTML = await renderCatalog(type);
     bindUI(view);
   } else {
@@ -138,6 +143,7 @@ function bindLanding(view) {
       btn.classList.add('active');
       view.querySelectorAll('.auth-panel').forEach(p => p.hidden = true);
       view.querySelector(`#${btn.dataset.tab}`).hidden = false;
+      view.querySelector('.auth-tabs').classList.toggle('reg', btn.dataset.tab === 'registerPanel');
     };
   });
 }

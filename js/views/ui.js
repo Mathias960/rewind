@@ -7,16 +7,28 @@ export const typeLabel = (t) => TYPE_LABEL[t] || t;
 
 export function scoreTier(s) { return s >= 7.5 ? 'hi' : s >= 6 ? 'mid' : 'lo'; }
 export function scoreBadge(s) {
-  return s ? `<span class="score score-${scoreTier(s)}" title="Note TMDB ${s.toFixed(1)}/10">${s.toFixed(1)}</span>` : '';
+  return s ? `<span class="score score-${scoreTier(s)}" title="Note TMDB : ${s.toFixed(1)} sur 10"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>${s.toFixed(1)}</span>` : '';
 }
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
 export function card(item, { rank, showDate } = {}) {
   const href = `#/m/${esc(item.type)}/${esc(String(item.id))}`;
-  const sub = showDate && item.date ? `Sortie le ${fmtDate(item.date)}` : [item.year, typeLabel(item.type)].filter(Boolean).join(', ');
+  // Top 10 with artwork: wide backdrop card, giant numeral overlaid
+  if (rank && item.backdrop) {
+    return `
+    <a href="${href}" class="ct" data-type="${esc(item.type)}">
+      <div class="ct-img"><img src="${esc(hq(item.backdrop, 'w780'))}" alt="" loading="lazy" decoding="async"></div>
+      <span class="ct-rank" aria-hidden="true">${rank}</span>
+      <div class="ct-info">
+        <b><span class="sr-only">N° ${rank} : </span>${esc(item.title)}</b>
+        <span>${esc([item.sub || typeLabel(item.type), item.year].filter(Boolean).join(', '))}${item.score ? ` <i class="ct-score score-${scoreTier(item.score)}">★ ${item.score.toFixed(1)}</i>` : ''}</span>
+      </div>
+    </a>`;
+  }
+  const sub = showDate && item.date ? `Sortie le ${fmtDate(item.date)}` : [item.sub || typeLabel(item.type), item.year].filter(Boolean).join(', ');
   return `
-  <a href="${href}" class="card${rank ? ' card-ranked' : ''}">
+  <a href="${href}" class="card${rank ? ' card-ranked' : ''}" data-type="${esc(item.type)}">
     ${rank ? `<span class="rank" aria-hidden="true">${rank}</span>` : ''}
     <div class="card-poster">
       ${item.poster ? `<img src="${esc(hq(item.poster))}" alt="" loading="lazy" decoding="async">` : `<div class="no-poster"></div>`}
@@ -56,10 +68,14 @@ function chevron(dir) {
 }
 
 async function resolve(src) {
-  const [kind, name] = src.split(':');
+  const [kind, ...rest] = src.split(':');
+  const name = rest.join(':');
   if (kind === 'list') return list(name);
   if (kind === 'award') return awardWinners(name);
   if (kind === 'catalog') return catalog(name);
+  if (kind === 'games') return (await import('../api/games.js')).games(name);
+  if (kind === 'music') return (await import('../api/deezer.js')).albums(name);
+  if (kind === 'books') return (await import('../api/index.js')).books(name);
   return [];
 }
 

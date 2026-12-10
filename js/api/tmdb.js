@@ -3,7 +3,7 @@ import { TMDB_KEY } from '../config.js';
 const BASE = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p/w500';
 const IMG_BIG = 'https://image.tmdb.org/t/p/original';
-const IMG_FACE = 'https://image.tmdb.org/t/p/h632';
+const IMG_FACE = 'https://image.tmdb.org/t/p/w342';
 const IMG_LOGO = 'https://image.tmdb.org/t/p/w154';
 const LANG = 'language=fr-FR&region=FR';
 
@@ -39,9 +39,21 @@ const LISTS = {
   'anime-film':      ['/discover/movie?with_genres=16&with_origin_country=JP&sort_by=popularity.desc', 'film'],
 };
 
+// Shelves that rotate every day (same pick for everyone on a given day)
+export const dayIndex = () => Math.floor(Date.now() / 864e5);
+export const GENRES = [[28, 'Action'], [35, 'Comédie'], [27, 'Horreur'], [878, 'Science-fiction'], [53, 'Thriller'],
+  [10749, 'Romance'], [16, 'Animation'], [18, 'Drame'], [14, 'Fantastique'], [80, 'Policier'], [12, 'Aventure'], [99, 'Documentaire']];
+export const genreOfDay = () => GENRES[dayIndex() % GENRES.length];
+LISTS['genre-day'] = [`/discover/movie?with_genres=${genreOfDay()[0]}&sort_by=popularity.desc&vote_count.gte=200&page=${(dayIndex() % 4) + 1}`, 'film'];
+LISTS['gems'] = [`/movie/top_rated?page=${(dayIndex() % 25) + 2}`, 'film'];
+LISTS['gems-series'] = [`/tv/top_rated?page=${(dayIndex() % 15) + 2}`, 'series'];
+LISTS['korean'] = ['/discover/tv?with_origin_country=KR&sort_by=popularity.desc&vote_count.gte=50', 'series'];
+LISTS['french'] = ['/discover/movie?with_origin_country=FR&sort_by=popularity.desc&primary_release_date.gte={year}-01-01', 'film'];
+LISTS['anime-new'] = ['/discover/tv?with_genres=16&with_origin_country=JP&sort_by=first_air_date.desc&first_air_date.lte={today}&vote_count.gte=5', 'anime'];
+
 export async function list(name) {
   const [path, hint] = LISTS[name];
-  const data = await tmdb(path.replace('{today}', new Date().toISOString().slice(0, 10)));
+  const data = await tmdb(path.replace('{today}', new Date().toISOString().slice(0, 10)).replace('{year}', new Date().getFullYear() - 1));
   return (data?.results || [])
     .filter(i => i.media_type !== 'person' && i.poster_path)
     .map(i => normalise(i, hint));
@@ -109,7 +121,8 @@ export async function fetchMedia(type, id) {
     score: data.vote_count >= 20 ? data.vote_average : null,
     votes: data.vote_count,
     director,
-    cast: (data.credits?.cast || []).slice(0, 14).map(c => ({
+    // Most famous first: TMDB popularity among the top-billed 20
+    cast: (data.credits?.cast || []).slice(0, 20).sort((x, y) => (y.popularity || 0) - (x.popularity || 0)).slice(0, 16).map(c => ({
       name: c.name, role: c.character, photo: c.profile_path ? IMG_FACE + c.profile_path : '',
     })),
     trailer: video?.key || '',

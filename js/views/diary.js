@@ -21,7 +21,7 @@ export async function renderDiary() {
           ${items.map(e => `
             <div class="diary-row">
               <a href="#/m/${esc(e.media_type)}/${esc(e.media_id)}" class="diary-row-link">
-                ${e.media_poster ? `<img class="diary-thumb" src="${esc(hq(e.media_poster, 'w185'))}" alt="" loading="lazy">` : '<div class="diary-thumb-empty"></div>'}
+                ${e.media_poster ? `<img class="diary-thumb" src="${esc(hq(e.media_poster, 'w342'))}" alt="" loading="lazy">` : '<div class="diary-thumb-empty"></div>'}
                 <div class="diary-info">
                   <span class="diary-title">${esc(e.media_title)}</span>
                   <span class="diary-type">${esc(TYPE_FR[e.media_type] || e.media_type)}${e.rating ? '  ' + '★'.repeat(Math.round(e.rating)) : ''}</span>

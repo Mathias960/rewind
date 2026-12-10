@@ -3,7 +3,7 @@ export function esc(s) {
 }
 
 // Ask every image host for a sharp size, including posters saved in old entries.
-export function hq(url, tmdbSize = 'w500') {
+export function hq(url, tmdbSize = 'w780') {
   if (!url) return '';
   return String(url)
     .replace(/(image\.tmdb\.org\/t\/p\/)(w\d+|original)\//, `$1${tmdbSize}/`)

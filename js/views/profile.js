@@ -1,22 +1,44 @@
 import { currentUser } from '../auth.js';
 import { esc, hq } from '../utils.js';
-import { card, typeLabel } from './ui.js';
+import { typeLabel } from './ui.js';
 
-/* ── Options (whitelists mirror the DB check constraints) ──────── */
+/* ── Look options. Stored in profiles.style (jsonb) and whitelisted here,
+      so a value only ever reaches the page as one of these class names. ── */
+const SCENES = [
+  ['none', 'Sobre', '#e8173c'], ['salle', 'Salle obscure', '#e8173c'], ['neon', 'Néon', '#ff2bd6'],
+  ['synth', 'Coucher de soleil', '#ff7a59'], ['aurore', 'Aurore boréale', '#3ddc97'], ['sakura', 'Sakura', '#ff8fb1'],
+  ['ocean', 'Abysses', '#38bdf8'], ['noir', 'Film noir', '#e9e9e2'], ['cosmos', 'Cosmos', '#a78bfa'],
+];
+const FRAMES = [
+  ['none', 'Aucun'], ['ring', 'Anneau'], ['neon', 'Néon'], ['sparkle', 'Étincelles'],
+  ['film', 'Pellicule'], ['vinyl', 'Vinyle'], ['polaroid', 'Polaroid'],
+];
 const FONTS = [
   ['default', 'Classique'], ['serif', 'Élégante'], ['mono', 'Machine'],
   ['hand', 'Manuscrite'], ['arcade', 'Arcade'], ['impact', 'Affiche'],
 ];
-const NAME_FX = [['none', 'Aucun'], ['gradient', 'Dégradé'], ['glow', 'Lueur'], ['neon', 'Néon'], ['rainbow', 'Arc-en-ciel']];
-const DECOS = [['none', 'Aucune'], ['ring', 'Anneau'], ['halo', 'Halo'], ['orbit', 'Orbite'], ['cat', 'Oreilles de chat']];
-const EFFECTS = [['none', 'Aucun'], ['stars', 'Étoiles'], ['snow', 'Neige'], ['grain', 'Pellicule'], ['beam', 'Projecteur']];
-const THEMES = [
-  ['#e8173c', '#3b0a14'], ['#7c3aed', '#0f172a'], ['#0ea5e9', '#1e1b4b'], ['#10b981', '#052e2b'],
-  ['#f59e0b', '#431407'], ['#ec4899', '#3b0764'], ['#f97316', '#1c1917'], ['#64748b', '#0b0b07'],
+const NAME_FX = [
+  ['none', 'Aucun'], ['gradient', 'Dégradé'], ['chrome', 'Chrome'], ['neon', 'Néon'],
+  ['rainbow', 'Arc-en-ciel'], ['outline', 'Contour'], ['glitch', 'Glitch'],
 ];
+const ACCENTS = ['#e8173c', '#ff7a59', '#f5b82e', '#3ddc97', '#22d3ee', '#38bdf8', '#a78bfa', '#ff2bd6', '#ff8fb1', '#e9e9e2'];
 const STATUS_EMOJI = ['🎬', '🍿', '📺', '🎮', '📚', '🎧', '🌙', '🔥'];
 const pick = (list, v) => (list.some(([k]) => k === v) ? v : list[0][0]);
 const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : d);
+
+function look(p) {
+  const s = p.style || {};
+  return {
+    scene: pick(SCENES, s.scene),
+    frame: pick(FRAMES, s.frame),
+    fx: pick(NAME_FX, s.fx ?? p.name_effect),
+    font: pick(FONTS, s.font ?? p.name_font),
+  };
+}
+const accentOf = (p) => hex(p.theme_primary, SCENES.find(([k]) => k === look(p).scene)[2]);
+// Text on accent-coloured buttons: dark on light accents (yellow, white), white otherwise
+const onAccent = (c) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return r * .299 + g * .587 + b * .114 > 160 ? '#0b0b07' : '#fff'; };
+const vars = (p) => { const a = accentOf(p); return `--accent:${a};--accent3:${a};--on:${onAccent(a)}`; };
 
 const PLATFORMS = [
   [/instagram\.com$/, 'Instagram', '#e1306c'], [/(^|\.)x\.com$|twitter\.com$/, 'X', '#e7e7e7'],
@@ -59,56 +81,41 @@ const BADGE_ICON = {
   reader: '<path d="M4 5h7v15H4zM13 5h7v15h-7z"/>',
 };
 
-/* ── Rendering pieces shared by the page and the live preview ─── */
-function vars(p) {
-  const t1 = hex(p.theme_primary, ''), t2 = hex(p.theme_accent, '');
-  const accent = t1 || hex(p.accent, '#e8173c');
-  return [`--accent:${accent}`, `--accent3:${accent}`, `--t1:${t1 || '#2c2d22'}`, `--t2:${t2 || '#15160f'}`].join(';');
-}
-const themed = (p) => !!(p.theme_primary || p.theme_accent);
+/* ── Pieces shared by the page and the editor's live stage ───── */
+const sceneHtml = (k) => `<div class="scene scene-${k}" aria-hidden="true"><i></i><i></i><i></i></div>`;
 
-function bannerHtml(p, src) {
-  const img = src || (p.banner_url ? hq(p.banner_url, 'original') : '');
-  const fx = pick(EFFECTS, p.profile_effect);
-  return `
-    <div class="pc-banner" style="background:${img ? 'var(--bg3)' : hex(p.banner_color, 'var(--t1)')}">
-      ${img ? `<img src="${esc(img)}" alt="">` : ''}
-      ${fx !== 'none' ? `<div class="fx fx-${fx}" aria-hidden="true"></div>` : ''}
-    </div>`;
-}
-
-function avatarHtml(p, src, size = '') {
+function avatarHtml(p, src, frame = look(p).frame) {
   const name = p.display_name || p.username || '?';
   const img = src || p.avatar_url;
   return `
-    <div class="av ${size} deco-${pick(DECOS, p.avatar_deco)}">
+    <div class="av frame-${frame}">
       <div class="av-in">${img ? `<img src="${esc(img)}" alt="">` : `<span>${esc(name[0].toUpperCase())}</span>`}</div>
-      ${p.status_emoji || p.status_text ? `<div class="av-status" title="${esc(p.status_text || '')}">${esc(p.status_emoji || '💬')}</div>` : ''}
     </div>`;
 }
 
-function identityHtml(p, list) {
+function heroHtml(p, { avatar = '', banner = '' } = {}) {
+  const L = look(p);
   const name = p.display_name || p.username;
-  const links = (p.links || []).map(linkInfo).filter(Boolean);
   const since = new Date(p.created_at || Date.now()).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const bs = badges(p, list);
+  const img = banner || (p.banner_url ? hq(p.banner_url, 'original') : '');
   return `
-    <h1 class="pc-name font-${pick(FONTS, p.name_font)} nfx-${pick(NAME_FX, p.name_effect)}" data-text="${esc(name)}">${esc(name)}</h1>
-    <p class="pc-handle">@${esc(p.username)}${p.pronouns ? `<span>${esc(p.pronouns)}</span>` : ''}</p>
-    ${bs.length ? `<ul class="pc-badges">${bs.map(([k, label, why]) => `
-      <li class="badge badge-${k}" tabindex="0" title="${esc(label)} : ${esc(why)}" aria-label="${esc(label)} : ${esc(why)}">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BADGE_ICON[k]}</svg>
-      </li>`).join('')}</ul>` : ''}
-    ${p.status_text ? `<p class="pc-status"><span>${esc(p.status_emoji || '')}</span>${esc(p.status_text)}</p>` : ''}
-    <div class="pc-block">
-      ${p.bio ? `<h3>À propos de moi</h3><p class="pc-bio">${esc(p.bio)}</p>` : ''}
-      <h3>Membre depuis</h3><p class="pc-since">${esc(since)}</p>
-      ${links.length ? `<h3>Liens</h3><ul class="pc-links">${links.map(l => `
-        <li><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow ugc">
-          <i style="background:${l.color}" aria-hidden="true">${esc(l.name[0])}</i>
-          <span><b>${esc(l.name)}</b>${esc(l.handle)}</span>
-        </a></li>`).join('')}</ul>` : ''}
-    </div>`;
+    <section class="ph pf-top">
+      ${sceneHtml(L.scene)}
+      ${img ? `<img class="ph-img" src="${esc(img)}" alt="">` : ''}
+      <div class="ph-shade" aria-hidden="true"></div>
+      <div class="ph-id">
+        ${avatarHtml(p, avatar)}
+        <div class="ph-text">
+          ${p.status_text ? `<p class="pf-bubble">${p.status_emoji ? `<span>${esc(p.status_emoji)}</span>` : ''}${esc(p.status_text)}</p>` : ''}
+          <h1 class="pf-giant font-${L.font} nfx-${L.fx}">${esc(name)}</h1>
+          <p class="pf-sub">
+            <span>@${esc(p.username)}</span>
+            ${p.pronouns ? `<span>${esc(p.pronouns)}</span>` : ''}
+            <span>Membre depuis le ${esc(since)}</span>
+          </p>
+        </div>
+      </div>
+    </section>`;
 }
 
 /* ── Page ─────────────────────────────────────────────────────── */
@@ -125,33 +132,16 @@ export async function renderProfile(username) {
   const rated = list.filter(e => e.rating);
   const avg = rated.length ? (rated.reduce((s, e) => s + +e.rating, 0) / rated.length).toFixed(1) : '–';
   const count = (t) => list.filter(e => e.media_type === t).length;
-
-  const name = profile.display_name || profile.username;
   const bs = badges(profile, list);
   const links = (profile.links || []).map(linkInfo).filter(Boolean);
-  const since = new Date(profile.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   const split = [['film', 'Films'], ['series', 'Séries'], ['anime', 'Anime'], ['book', 'Livres'], ['music', 'Albums'], ['game', 'Jeux']]
     .map(([t, l]) => [t, l, count(t)]).filter(([, , c]) => c);
+  const tilt = [-7, -2.5, 2.5, 7];
 
   return `
-  <div class="pf${themed(profile) ? ' pf-themed' : ''}" style="${vars(profile)}">
-    <div class="pf-aura" aria-hidden="true"><i></i><i></i><i></i></div>
-
-    <section class="pf-top">
-      ${bannerHtml(profile)}
-      <div class="pf-hero">
-        ${avatarHtml(profile, '', 'av-xl')}
-        <div class="pf-hero-id">
-          ${profile.status_text ? `<p class="pf-bubble"><span>${esc(profile.status_emoji || '')}</span>${esc(profile.status_text)}</p>` : ''}
-          <h1 class="pf-giant font-${pick(FONTS, profile.name_font)} nfx-${pick(NAME_FX, profile.name_effect)}">${esc(name)}</h1>
-          <p class="pf-sub">
-            <span>@${esc(profile.username)}</span>
-            ${profile.pronouns ? `<span>${esc(profile.pronouns)}</span>` : ''}
-            <span>Membre depuis le ${esc(since)}</span>
-          </p>
-        </div>
-      </div>
-    </section>
+  <div class="pf pf-scene-${look(profile).scene}" style="${vars(profile)}">
+    <div class="pf-aura" aria-hidden="true"><i></i><i></i></div>
+    ${heroHtml(profile)}
 
     <div class="pf-layout">
       <aside class="pf-side">
@@ -170,7 +160,7 @@ export async function renderProfile(username) {
             </a></li>`).join('')}</ul>` : ''}
           ${isMe ? `
           <div class="pc-actions">
-            <button type="button" class="btn-main" id="editProfileBtn">Modifier le profil</button>
+            <button type="button" class="btn-main" id="editProfileBtn">Personnaliser</button>
             <button type="button" class="btn-ghost" id="signOutBtn" aria-label="Se déconnecter">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
             </button>
@@ -180,9 +170,9 @@ export async function renderProfile(username) {
 
       <div class="pf-main">
         <section class="pf-stats">
-          <div class="pf-stat-big"><dd data-count="${list.length}">${list.length}</dd><dt>titres dans le journal</dt></div>
-          <div class="pf-stat-big"><dd data-count="${avg === '–' ? 0 : avg}">${avg}</dd><dt>note moyenne sur 5</dt></div>
-          <div class="pf-stat-big"><dd data-count="${list.filter(e => e.review).length}">${list.filter(e => e.review).length}</dd><dt>avis écrits</dt></div>
+          <div class="pf-stat-big"><dd>${list.length}</dd><dt>titres dans le journal</dt></div>
+          <div class="pf-stat-big"><dd>${avg}</dd><dt>note moyenne sur 5</dt></div>
+          <div class="pf-stat-big"><dd>${list.filter(e => e.review).length}</dd><dt>avis écrits</dt></div>
           ${split.length ? `
           <div class="pf-split">
             <div class="pf-split-bar">${split.map(([t, , c]) => `<i class="sp-${t}" style="flex:${c}"></i>`).join('')}</div>
@@ -190,15 +180,16 @@ export async function renderProfile(username) {
           </div>` : ''}
         </section>
 
-        ${favs.length || isMe ? `<section class="pf-section">
+        ${favs.length || isMe ? `
+        <section class="pf-section">
           <h2 class="rail-title">Vitrine</h2>
           <div class="pf-favs">
-            ${[0, 1, 2, 3].map(i => favs[i] ? `
-              <a class="fan" href="#/m/${esc(favs[i].type)}/${esc(String(favs[i].id))}" data-tilt style="--r:${[-7, -2.5, 2.5, 7][i]}deg">
-                <img src="${esc(hq(favs[i].poster, 'w500'))}" alt="${esc(favs[i].title)}" loading="lazy">
+            ${tilt.map((r, i) => favs[i] ? `
+              <a class="fan" href="#/m/${esc(favs[i].type)}/${esc(String(favs[i].id))}" data-tilt style="--r:${r}deg">
+                <img src="${esc(hq(favs[i].poster, 'w780'))}" alt="${esc(favs[i].title)}" loading="lazy">
                 <span class="fan-shine" aria-hidden="true"></span>
               </a>` : `
-              <div class="fan fan-empty" style="--r:${[-7, -2.5, 2.5, 7][i]}deg">${isMe ? '<button type="button" data-open-edit="showcase">+ Ajouter</button>' : ''}</div>`).join('')}
+              <div class="fan fan-empty" style="--r:${r}deg">${isMe ? '<button type="button" data-open-edit="showcase">+ Ajouter</button>' : ''}</div>`).join('')}
           </div>
         </section>` : ''}
 
@@ -220,56 +211,80 @@ export async function renderProfile(username) {
     </div>
 
     ${isMe ? editor(profile) : ''}
-    ${isMe ? `<script type="application/json" id="pfData">${JSON.stringify({ profile, entries: list }).replace(/</g, '\\u003c')}</script>` : ''}
+    ${isMe ? `<script type="application/json" id="pfData">${JSON.stringify({ profile }).replace(/</g, '\\u003c')}</script>` : ''}
   </div>`;
 }
 
-/* ── Editor ───────────────────────────────────────────────────── */
-const opt = (name, list, cur, cls = '') => list.map(([k, l]) =>
-  `<label class="opt ${cls}"><input type="radio" name="${name}" value="${k}"${k === cur ? ' checked' : ''}><span data-k="${k}">${l}</span></label>`).join('');
+/* ── Studio: full-screen editor, live stage on the left ────────── */
+const tile = (name, k, cur, art, label) => `
+  <label class="tile"><input type="radio" name="${name}" value="${k}"${k === cur ? ' checked' : ''}>
+    <span class="tile-art">${art}</span><span class="tile-name">${label}</span></label>`;
 
 function editor(p) {
+  const L = look(p);
+  const name = esc(p.display_name || p.username);
   const links = [...(p.links || []), '', '', '', '', '', ''].slice(0, 6);
+  const acc = hex(p.theme_primary, '');
   return `
   <dialog class="studio" id="editDlg" aria-labelledby="editTitle" data-lenis-prevent>
     <form id="profileForm" class="studio-form" novalidate>
-      <header class="studio-head">
-        <h2 id="editTitle">Modifier le profil</h2>
-        <div class="studio-tabs" role="tablist">
-          <button type="button" role="tab" class="on" aria-selected="true" data-tab="identity">Profil</button>
-          <button type="button" role="tab" aria-selected="false" data-tab="style">Style</button>
-          <button type="button" role="tab" aria-selected="false" data-tab="showcase">Vitrine</button>
-        </div>
-        <button type="button" class="sheet-x" data-close aria-label="Fermer">✕</button>
-      </header>
+      <div class="stage" aria-label="Aperçu en direct">
+        <div class="stage-frame" id="stage"></div>
+        <p class="stage-note">Aperçu en direct de ton profil</p>
+      </div>
 
-      <div class="studio-body">
-        <div class="studio-fields">
-          <section data-panel="identity">
-            <div class="ed-media">
-              <div>
-                <h3 class="ed-h">Photo de profil</h3>
-                <div class="ed-inline">
-                  <label class="btn-ghost btn-sm-h">Changer la photo<input type="file" id="avatarFile" accept="image/png,image/jpeg,image/webp" hidden></label>
-                  <button type="button" class="link-btn" id="avatarRemove">Retirer</button>
-                </div>
-              </div>
-              <div>
-                <h3 class="ed-h">Bannière</h3>
-                <div class="ed-inline">
-                  <label class="btn-ghost btn-sm-h">Envoyer une image<input type="file" id="bannerFile" accept="image/png,image/jpeg,image/webp" hidden></label>
-                  <label class="color-chip" title="Couleur de bannière"><input type="color" name="banner_color" value="${hex(p.banner_color, '#2c2d22')}"><span>Couleur</span></label>
-                </div>
-                <div class="banner-pick" id="bannerPick"></div>
-              </div>
+      <div class="panel">
+        <header class="panel-head">
+          <h2 id="editTitle">Personnaliser</h2>
+          <button type="button" class="sheet-x" data-close aria-label="Fermer">✕</button>
+        </header>
+        <nav class="panel-tabs" role="tablist">
+          ${[['scene', 'Ambiance'], ['avatar', 'Avatar'], ['name', 'Pseudo'], ['identity', 'Infos'], ['showcase', 'Vitrine']]
+            .map(([k, l], i) => `<button type="button" role="tab" class="${i ? '' : 'on'}" aria-selected="${!i}" data-tab="${k}">${l}</button>`).join('')}
+        </nav>
+
+        <div class="panel-body">
+          <section data-panel="scene">
+            <h3 class="ed-h">Ambiance</h3>
+            <p class="fine">Le décor de ton profil, en haut de la page et dans le fond.</p>
+            <div class="tiles tiles-scene">${SCENES.map(([k, l]) => tile('scene', k, L.scene, sceneHtml(k), l)).join('')}</div>
+
+            <h3 class="ed-h">Couleur d’accent</h3>
+            <input type="hidden" name="accent" value="${acc}">
+            <div class="swatches" id="swatches">
+              <button type="button" class="sw sw-auto${acc ? '' : ' on'}" data-c="" aria-label="Couleur de l’ambiance">Auto</button>
+              ${ACCENTS.map(c => `<button type="button" class="sw${c === acc ? ' on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Couleur ${c}"></button>`).join('')}
+              <label class="sw sw-custom${acc && !ACCENTS.includes(acc) ? ' on' : ''}" aria-label="Couleur libre"><input type="color" id="accentPick" value="${acc || '#e8173c'}"></label>
             </div>
 
-            <div class="ed-grid">
-              <label class="field">Nom affiché<input name="display_name" maxlength="40" value="${esc(p.display_name || '')}" placeholder="${esc(p.username)}"></label>
-              <label class="field">Pronoms<input name="pronouns" maxlength="30" value="${esc(p.pronouns || '')}" placeholder="il/lui, elle/elle…"></label>
+            <h3 class="ed-h">Image en haut du profil <span class="fine">remplace le décor de l’ambiance</span></h3>
+            <div class="ed-inline">
+              <label class="btn-ghost btn-sm-h">Envoyer une image<input type="file" id="bannerFile" accept="image/png,image/jpeg,image/webp" hidden></label>
             </div>
+            <div class="banner-pick" id="bannerPick"></div>
+          </section>
 
-            <div class="field">Statut personnalisé
+          <section data-panel="avatar" hidden>
+            <h3 class="ed-h">Photo</h3>
+            <div class="ed-inline">
+              <label class="btn-ghost btn-sm-h">Changer la photo<input type="file" id="avatarFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+              <button type="button" class="link-btn" id="avatarRemove">Retirer</button>
+            </div>
+            <h3 class="ed-h">Cadre</h3>
+            <div class="tiles tiles-frame">${FRAMES.map(([k, l]) => tile('frame', k, L.frame, `<span class="tile-av" data-frame="${k}"></span>`, l)).join('')}</div>
+          </section>
+
+          <section data-panel="name" hidden>
+            <label class="field">Nom affiché<input name="display_name" maxlength="40" value="${esc(p.display_name || '')}" placeholder="${esc(p.username)}"></label>
+            <h3 class="ed-h">Police</h3>
+            <div class="tiles tiles-text">${FONTS.map(([k, l]) => tile('font', k, L.font, `<b class="font-${k}" data-name>${name}</b>`, l)).join('')}</div>
+            <h3 class="ed-h">Effet</h3>
+            <div class="tiles tiles-text">${NAME_FX.map(([k, l]) => tile('fx', k, L.fx, `<b class="nfx-${k}" data-name>${name}</b>`, l)).join('')}</div>
+          </section>
+
+          <section data-panel="identity" hidden>
+            <label class="field">Pronoms<input name="pronouns" maxlength="30" value="${esc(p.pronouns || '')}" placeholder="il/lui, elle/elle…"></label>
+            <div class="field">Statut
               <div class="status-row">
                 <button type="button" class="emoji-btn" id="emojiBtn" aria-label="Choisir un emoji" aria-expanded="false">${esc(p.status_emoji || '🙂')}</button>
                 <input type="hidden" name="status_emoji" value="${esc(p.status_emoji || '')}">
@@ -279,60 +294,28 @@ function editor(p) {
               <div class="emoji-quick">${STATUS_EMOJI.map(e => `<button type="button" data-emoji="${e}" aria-label="Choisir ${e}">${e}</button>`).join('')}
                 <button type="button" class="link-btn" data-emoji="">Sans emoji</button></div>
             </div>
-
             <label class="field">À propos de moi<textarea name="bio" rows="4" maxlength="300">${esc(p.bio || '')}</textarea><small class="count" data-count="bio"></small></label>
-
             <div class="field">Liens <span class="fine">Instagram, TikTok, X, YouTube, Letterboxd, AniList…</span>
               <div class="links-ed">${links.map((l, i) => `<input name="link${i}" type="url" maxlength="120" value="${esc(l)}" placeholder="https://" aria-label="Lien ${i + 1}">`).join('')}</div>
             </div>
-          </section>
-
-          <section data-panel="style" hidden>
-            <h3 class="ed-h">Thème du profil</h3>
-            <p class="fine">Deux couleurs qui forment le dégradé de ta carte.</p>
-            <div class="theme-presets">
-              ${THEMES.map(([a, b]) => `<button type="button" class="theme-sw" data-t="${a},${b}" style="background:linear-gradient(160deg,${a},${b})" aria-label="Thème ${a} et ${b}"></button>`).join('')}
-            </div>
-            <div class="ed-inline">
-              <label class="color-chip"><input type="color" name="theme_primary" value="${hex(p.theme_primary, '#e8173c')}"><span>Principale</span></label>
-              <label class="color-chip"><input type="color" name="theme_accent" value="${hex(p.theme_accent, '#15160f')}"><span>Secondaire</span></label>
-              <label class="check"><input type="checkbox" name="theme_on"${themed(p) ? ' checked' : ''}> Activer le thème</label>
-            </div>
-
-            <h3 class="ed-h">Police du pseudo</h3>
-            <div class="opts opts-fonts">${opt('name_font', FONTS, pick(FONTS, p.name_font), 'opt-font')}</div>
-
-            <h3 class="ed-h">Effet du pseudo</h3>
-            <div class="opts">${opt('name_effect', NAME_FX, pick(NAME_FX, p.name_effect))}</div>
-
-            <h3 class="ed-h">Décoration d’avatar</h3>
-            <div class="opts">${opt('avatar_deco', DECOS, pick(DECOS, p.avatar_deco))}</div>
-
-            <h3 class="ed-h">Effet de profil</h3>
-            <div class="opts">${opt('profile_effect', EFFECTS, pick(EFFECTS, p.profile_effect))}</div>
           </section>
 
           <section data-panel="showcase" hidden>
             <h3 class="ed-h">Vitrine <span class="fine">jusqu’à 4 titres</span></h3>
             <ul class="fav-pick" id="favList"></ul>
             <div class="fav-search">
-              <input type="search" id="favQuery" placeholder="Ajouter un film ou une série" autocomplete="off" aria-label="Chercher un titre">
+              <input type="search" id="favQuery" placeholder="Ajouter un film, une série, un livre…" autocomplete="off" aria-label="Chercher un titre">
               <ul class="fav-results" id="favResults"></ul>
             </div>
           </section>
         </div>
 
-        <div class="studio-preview" aria-label="Aperçu">
-          <p class="fine">Aperçu</p>
-          <div class="pcard pcard-mini" id="preview"></div>
-        </div>
+        <footer class="sheet-foot">
+          <p class="form-msg" id="profileMsg" role="status"></p>
+          <button type="button" class="btn-ghost" data-close>Annuler</button>
+          <button type="submit" class="btn-main">Enregistrer</button>
+        </footer>
       </div>
-
-      <footer class="sheet-foot">
-        <p class="form-msg" id="profileMsg" role="status"></p>
-        <button type="button" class="btn-ghost" data-close>Annuler</button>
-        <button type="submit" class="btn-main">Enregistrer</button>
-      </footer>
     </form>
   </dialog>`;
 }
@@ -345,10 +328,11 @@ export function bindProfile(view, rerender) {
 
   const dlg = view.querySelector('#editDlg');
   if (!dlg) return;
-  const { profile, entries } = JSON.parse(view.querySelector('#pfData').textContent);
+  const { profile } = JSON.parse(view.querySelector('#pfData').textContent);
   const form = dlg.querySelector('#profileForm');
   const msg = dlg.querySelector('#profileMsg');
-  const preview = dlg.querySelector('#preview');
+  const stage = dlg.querySelector('#stage');
+  const panel = dlg.querySelector('.panel');
   const state = { favs: [...(profile.favorites || [])], banner: profile.banner_url || '', avatar: profile.avatar_url || '' };
   const blobs = { avatar: null, banner: null };
   const urls = { avatar: '', banner: '' };
@@ -358,16 +342,14 @@ export function bindProfile(view, rerender) {
     dlg.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
   };
   dlg.querySelectorAll('[data-tab]').forEach(t => t.onclick = () => setTab(t.dataset.tab));
-  const open = (tab = 'identity') => { setTab(tab); draw(); dlg.showModal(); };
+  const open = (tab = 'scene') => { setTab(tab); draw(); dlg.showModal(); };
   view.querySelector('#editProfileBtn').onclick = () => open();
   view.querySelectorAll('[data-open-edit]').forEach(b => b.onclick = () => open(b.dataset.openEdit));
   dlg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => dlg.close());
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
   const draft = () => {
     const f = new FormData(form);
     const g = (k) => (f.get(k) || '').toString().trim();
-    const on = f.get('theme_on') === 'on';
     return {
       ...profile,
       display_name: g('display_name') || null,
@@ -376,27 +358,38 @@ export function bindProfile(view, rerender) {
       status_text: g('status_text') || null,
       bio: g('bio') || null,
       links: [0, 1, 2, 3, 4, 5].map(i => g(`link${i}`)).filter(Boolean),
-      banner_color: g('banner_color'),
       banner_url: state.banner || null,
       avatar_url: state.avatar || null,
-      theme_primary: on ? g('theme_primary') : null,
-      theme_accent: on ? g('theme_accent') : null,
-      name_font: g('name_font'), name_effect: g('name_effect'),
-      avatar_deco: g('avatar_deco'), profile_effect: g('profile_effect'),
+      theme_primary: hex(g('accent'), null),
+      theme_accent: null,
+      style: { scene: g('scene'), frame: g('frame'), fx: g('fx'), font: g('font') },
       favorites: state.favs,
     };
   };
 
   function draw() {
     const d = draft();
-    preview.setAttribute('style', vars(d));
-    preview.classList.toggle('pf-themed', themed(d));
-    preview.innerHTML = `${bannerHtml(d, state.banner === 'upload' ? urls.banner : '')}${avatarHtml(d, state.avatar === 'upload' ? urls.avatar : '')}<div class="pc-body">${identityHtml(d, entries)}</div>`;
-    const c = dlg.querySelector('[data-count=bio]');
-    c.textContent = `${form.bio.value.length}/300`;
+    const av = state.avatar === 'upload' ? urls.avatar : '';
+    stage.setAttribute('style', vars(d));
+    stage.className = `stage-frame pf-scene-${look(d).scene}`;
+    stage.innerHTML = heroHtml(d, { avatar: av, banner: state.banner === 'upload' ? urls.banner : '' });
+    panel.setAttribute('style', vars(d));
+    dlg.querySelectorAll('[data-frame]').forEach(el => { el.innerHTML = avatarHtml(d, av, el.dataset.frame); });
+    dlg.querySelectorAll('[data-name]').forEach(el => { el.textContent = d.display_name || d.username; });
+    dlg.querySelector('[data-count=bio]').textContent = `${form.bio.value.length}/300`;
   }
   form.addEventListener('input', draw);
   form.addEventListener('change', draw);
+
+  // Accent colour: "Auto" follows the ambiance
+  const swatches = dlg.querySelector('#swatches');
+  const setAccent = (c, custom = false) => {
+    form.accent.value = c;
+    swatches.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', custom ? s.classList.contains('sw-custom') : s.dataset.c === c));
+    draw();
+  };
+  swatches.querySelectorAll('[data-c]').forEach(b => b.onclick = () => setAccent(b.dataset.c));
+  dlg.querySelector('#accentPick').oninput = (e) => { e.stopPropagation(); setAccent(e.target.value, true); };
 
   const emojiBtn = dlg.querySelector('#emojiBtn');
   const pop = dlg.querySelector('#emojiPop');
@@ -404,10 +397,10 @@ export function bindProfile(view, rerender) {
   dlg.querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => setEmoji(b.dataset.emoji));
   // Full emoji library with French search ("papillon" → 🦋), loaded on first open
   emojiBtn.onclick = async () => {
-    const open = pop.hidden;
-    pop.hidden = !open;
-    emojiBtn.setAttribute('aria-expanded', open);
-    if (!open || pop.firstChild) return;
+    const show = pop.hidden;
+    pop.hidden = !show;
+    emojiBtn.setAttribute('aria-expanded', show);
+    if (!show || pop.firstChild) return;
     pop.textContent = 'Chargement des emojis…';
     const V = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@1.30.0';
     const [{ Picker }, { default: fr }] = await Promise.all([import(`${V}/index.js`), import(`${V}/i18n/fr.js`)]);
@@ -417,32 +410,37 @@ export function bindProfile(view, rerender) {
     pop.textContent = '';
     pop.append(picker);
   };
-  dlg.querySelectorAll('.theme-sw').forEach(b => b.onclick = () => {
-    const [a, c] = b.dataset.t.split(',');
-    form.theme_primary.value = a; form.theme_accent.value = c; form.theme_on.checked = true; draw();
-  });
-  form.theme_primary.addEventListener('input', () => { form.theme_on.checked = true; });
-  form.theme_accent.addEventListener('input', () => { form.theme_on.checked = true; });
-  form.banner_color.addEventListener('input', () => { state.banner = ''; drawBanners(); });
 
-  // Images are cropped in the browser so uploads stay small
-  const crop = async (file, w, h) => {
+  // Images are cropped in the browser at generous sizes so they stay sharp on large screens
+  const crop = async (file, w, h, quality = 0.95) => {
     const bmp = await createImageBitmap(file);
-    const scale = Math.max(w / bmp.width, h / bmp.height);
-    const sw = w / scale, sh = h / scale;
-    const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
-    c.getContext('2d').drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, 0, 0, w, h);
-    return new Promise(r => c.toBlob(r, 'image/webp', 0.88));
+    const cover = Math.max(w / bmp.width, h / bmp.height); // source scale that fills w×h
+    const k = Math.min(1, 1 / cover); // never upscale a small picture
+    const cw = Math.round(w * k), ch = Math.round(h * k);
+    const sw = w / cover, sh = h / cover;
+    const c = Object.assign(document.createElement('canvas'), { width: cw, height: ch });
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, 0, 0, cw, ch);
+    return new Promise(res => c.toBlob(res, 'image/webp', quality));
+  };
+  // The storage bucket accepts 2 MB per file
+  const fit = async (file, w, h) => {
+    for (const [k, q] of [[1, 0.95], [1, 0.88], [0.8, 0.88]]) {
+      const b = await crop(file, w * k, h * k, q);
+      if (b.size < 2e6) return b;
+    }
+    return crop(file, w * 0.6, h * 0.6, 0.85);
   };
   dlg.querySelector('#avatarFile').onchange = async (e) => {
     if (!e.target.files[0]) return;
-    try { blobs.avatar = await crop(e.target.files[0], 400, 400); urls.avatar = URL.createObjectURL(blobs.avatar); state.avatar = 'upload'; draw(); }
+    try { blobs.avatar = await fit(e.target.files[0], 1024, 1024); urls.avatar = URL.createObjectURL(blobs.avatar); state.avatar = 'upload'; draw(); }
     catch { setMsg('Cette image ne peut pas être lue. Essaie un JPG ou un PNG.'); }
   };
   dlg.querySelector('#avatarRemove').onclick = () => { state.avatar = ''; blobs.avatar = null; draw(); };
   dlg.querySelector('#bannerFile').onchange = async (e) => {
     if (!e.target.files[0]) return;
-    try { blobs.banner = await crop(e.target.files[0], 1500, 500); urls.banner = URL.createObjectURL(blobs.banner); state.banner = 'upload'; drawBanners(); }
+    try { blobs.banner = await fit(e.target.files[0], 2560, 1080); urls.banner = URL.createObjectURL(blobs.banner); state.banner = 'upload'; drawBanners(); }
     catch { setMsg('Cette image ne peut pas être lue. Essaie un JPG ou un PNG.'); }
   };
 
@@ -450,18 +448,18 @@ export function bindProfile(view, rerender) {
   function drawBanners() {
     const backs = state.favs.filter(f => f.backdrop);
     bannerPick.innerHTML = `
-      <label class="bp"><input type="radio" name="bp" value=""${!state.banner ? ' checked' : ''}><span class="bp-none" style="background:${esc(form.banner_color.value)}">Couleur</span></label>
+      <label class="bp"><input type="radio" name="bp" value=""${!state.banner ? ' checked' : ''}><span class="bp-none">Aucune image</span></label>
       ${blobs.banner ? `<label class="bp"><input type="radio" name="bp" value="upload"${state.banner === 'upload' ? ' checked' : ''}><img src="${esc(urls.banner)}" alt="Image envoyée"></label>` : ''}
-      ${profile.banner_url && !backs.some(f => f.backdrop === profile.banner_url) ? `<label class="bp"><input type="radio" name="bp" value="${esc(profile.banner_url)}"${state.banner === profile.banner_url ? ' checked' : ''}><img src="${esc(hq(profile.banner_url, 'w300'))}" alt="Bannière actuelle"></label>` : ''}
-      ${backs.map(f => `<label class="bp"><input type="radio" name="bp" value="${esc(f.backdrop)}"${state.banner === f.backdrop ? ' checked' : ''}><img src="${esc(hq(f.backdrop, 'w300'))}" alt="${esc(f.title)}"></label>`).join('')}`;
-    bannerPick.querySelectorAll('input').forEach(r => r.onchange = () => { state.banner = r.value; draw(); });
+      ${profile.banner_url && !backs.some(f => f.backdrop === profile.banner_url) ? `<label class="bp"><input type="radio" name="bp" value="${esc(profile.banner_url)}"${state.banner === profile.banner_url ? ' checked' : ''}><img src="${esc(hq(profile.banner_url, 'w780'))}" alt="Image actuelle"></label>` : ''}
+      ${backs.map(f => `<label class="bp"><input type="radio" name="bp" value="${esc(f.backdrop)}"${state.banner === f.backdrop ? ' checked' : ''}><img src="${esc(hq(f.backdrop, 'w780'))}" alt="${esc(f.title)}"></label>`).join('')}`;
+    bannerPick.querySelectorAll('input').forEach(r => r.onchange = (e) => { e.stopPropagation(); state.banner = r.value; draw(); });
     draw();
   }
 
   const favList = dlg.querySelector('#favList');
   function drawFavs() {
     favList.innerHTML = state.favs.map((f, i) => `
-      <li><img src="${esc(hq(f.poster, 'w185'))}" alt=""><span>${esc(f.title)}</span>
+      <li><img src="${esc(hq(f.poster, 'w342'))}" alt=""><span>${esc(f.title)}</span>
       <button type="button" data-rm="${i}" aria-label="Retirer ${esc(f.title)}">✕</button></li>`).join('')
       || '<li class="fine">Ta vitrine est vide.</li>';
     favList.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { state.favs.splice(+b.dataset.rm, 1); drawFavs(); });
@@ -480,7 +478,7 @@ export function bindProfile(view, rerender) {
       const { search } = await import('../api/index.js');
       const items = (await search(q.value.trim())).filter(i => i.poster).slice(0, 6);
       results.innerHTML = items.map((it, i) => `
-        <li><button type="button" data-i="${i}"><img src="${esc(hq(it.poster, 'w92'))}" alt="">
+        <li><button type="button" data-i="${i}"><img src="${esc(hq(it.poster, 'w342'))}" alt="">
         <span>${esc(it.title)}<small>${esc([typeLabel(it.type), it.year].filter(Boolean).join(', '))}</small></span></button></li>`).join('')
         || '<li class="fine">Aucun résultat.</li>';
       results.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
@@ -499,7 +497,7 @@ export function bindProfile(view, rerender) {
   const upload = async (kind) => {
     const path = `${currentUser.id}/${kind}-${Date.now()}.webp`;
     const { error } = await window.supabase.storage.from('avatars').upload(path, blobs[kind], { contentType: 'image/webp' });
-    if (error) throw new Error(`${kind === 'avatar' ? 'La photo' : 'La bannière'} n’a pas pu être envoyée : ${error.message}`);
+    if (error) throw new Error(`${kind === 'avatar' ? 'La photo' : 'L’image'} n’a pas pu être envoyée : ${error.message}`);
     return window.supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
   };
 
@@ -514,8 +512,8 @@ export function bindProfile(view, rerender) {
       if (state.avatar === 'upload') d.avatar_url = await upload('avatar');
       if (state.banner === 'upload') d.banner_url = await upload('banner');
       const patch = {};
-      for (const k of ['display_name', 'pronouns', 'status_emoji', 'status_text', 'bio', 'links', 'banner_color', 'banner_url',
-        'avatar_url', 'theme_primary', 'theme_accent', 'name_font', 'name_effect', 'avatar_deco', 'profile_effect', 'favorites']) patch[k] = d[k];
+      for (const k of ['display_name', 'pronouns', 'status_emoji', 'status_text', 'bio', 'links', 'banner_url',
+        'avatar_url', 'theme_primary', 'theme_accent', 'style', 'favorites']) patch[k] = d[k];
       patch.links = patch.links.map(safeUrl);
       const { error } = await window.supabase.from('profiles').update(patch).eq('id', currentUser.id);
       if (error) throw error;

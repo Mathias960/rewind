@@ -114,3 +114,8 @@ alter table public.profiles add constraint profiles_banner_src check (
 
 update public.profiles set links = jsonb_build_array(website)
 where website is not null and links = '[]'::jsonb;
+
+-- v6: profile look (ambiance, frame, name effect, font) in one jsonb column
+alter table public.profiles
+  add column if not exists style jsonb not null default '{}'::jsonb
+  check (jsonb_typeof(style) = 'object' and pg_column_size(style) < 1000);

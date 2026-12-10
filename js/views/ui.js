@@ -18,7 +18,7 @@ export function card(item, { rank, showDate } = {}) {
   if (rank && item.backdrop) {
     return `
     <a href="${href}" class="ct" data-type="${esc(item.type)}">
-      <div class="ct-img"><img src="${esc(hq(item.backdrop, 'w780'))}" alt="" loading="lazy" decoding="async"></div>
+      <div class="ct-img"><img src="${esc(hq(item.backdrop, 'original'))}" alt="" loading="lazy" decoding="async"></div>
       <span class="ct-rank" aria-hidden="true">${rank}</span>
       <div class="ct-info">
         <b><span class="sr-only">N° ${rank} : </span>${esc(item.title)}</b>
@@ -127,7 +127,7 @@ export function hero(items, kicker) {
     <ol class="hero-picker">
       ${slides.map((s, i) => `
       <li><button type="button" class="hero-pick${i === 0 ? ' on' : ''}" data-i="${i}" aria-label="${esc(s.title)}">
-        <img src="${esc(hq(s.poster, 'w342'))}" alt="" loading="lazy">
+        <img src="${esc(hq(s.poster, 'w500'))}" alt="" loading="lazy">
         <i class="hero-progress" aria-hidden="true"></i>
       </button></li>`).join('')}
     </ol>

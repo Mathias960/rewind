@@ -32,7 +32,7 @@ export async function renderMedia(type, id) {
     <header class="m-hero">
       ${media.backdrop ? `<img class="m-backdrop" src="${esc(media.backdrop)}" alt="" fetchpriority="high">` : ''}
       <div class="m-hero-inner">
-        ${media.poster ? `<img class="m-poster" src="${esc(hq(media.poster, 'w780'))}" alt="Affiche de ${esc(media.title)}">` : '<div class="m-poster m-poster-empty"></div>'}
+        ${media.poster ? `<img class="m-poster" src="${esc(hq(media.poster, 'original'))}" alt="Affiche de ${esc(media.title)}">` : '<div class="m-poster m-poster-empty"></div>'}
         <div class="m-head">
           <p class="m-type">${esc(typeLabel(type))}</p>
           <h1 class="m-title">${esc(media.title)}${media.original ? `<span class="m-original">${esc(media.original)}</span>` : ''}</h1>

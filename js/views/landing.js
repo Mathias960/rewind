@@ -68,4 +68,4 @@ const FALLBACK = [
   '8cdWjvZQUExUUTzyp4t6EDMubfO', 'pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK', '1pdfLvkbY9ohJlCjQH2CZjjYVvJ', 'eHuGQ10FUzK1mdOY69wF5pGgEf5',
   'jRXYjXNq0Cs2TcJjLkki24MLp7u', 'udDclJoHjfjb8Ekgsd4FDteOkCU', 'hek3koDUyRQk7FIhPXsa6mT2Zc3', 'velWPhVMQeQKcxggNEU8YmIo52R',
   'vZloFAK7NmvMGKE7VkF5UHaz0I', '39wmItIWsg5sZMyRUHLkWBcuVCM', 'qNBAXBIQlnOThrVvA6mA2B5ggkb', 'arw2vcBveWOVZr6pxd9XTd1TdQa',
-].map(p => `https://image.tmdb.org/t/p/w342/${p}.jpg`);
+].map(p => `https://image.tmdb.org/t/p/w780/${p}.jpg`);

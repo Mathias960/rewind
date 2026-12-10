@@ -1,10 +1,10 @@
 import { TMDB_KEY } from '../config.js';
 
 const BASE = 'https://api.themoviedb.org/3';
-const IMG = 'https://image.tmdb.org/t/p/w500';
+const IMG = 'https://image.tmdb.org/t/p/w780';
 const IMG_BIG = 'https://image.tmdb.org/t/p/original';
-const IMG_FACE = 'https://image.tmdb.org/t/p/w342';
-const IMG_LOGO = 'https://image.tmdb.org/t/p/w154';
+const IMG_FACE = 'https://image.tmdb.org/t/p/h632';
+const IMG_LOGO = 'https://image.tmdb.org/t/p/w500';
 const LANG = 'language=fr-FR&region=FR';
 
 export function hasKey() { return TMDB_KEY && !TMDB_KEY.startsWith('YOUR'); }

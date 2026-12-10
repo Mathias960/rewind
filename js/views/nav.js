@@ -69,7 +69,7 @@ async function loadTicker(nav) {
   if (!items.length) return;
   const row = items.map(i => `
     <a class="tick" href="#/m/${esc(i.type)}/${esc(String(i.id))}" tabindex="-1">
-      <img src="${esc(i.poster.replace('/w500/', '/w92/'))}" alt="" loading="lazy">
+      <img src="${esc(i.poster.replace(/\/w\d+\//, '/w185/'))}" alt="" loading="lazy">
       <span>${esc(i.title)}</span>${i.score ? `<b>${i.score.toFixed(1)}</b>` : ''}
     </a>`).join('');
   const track = nav.querySelector('#ticker');

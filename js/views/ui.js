@@ -159,6 +159,8 @@ function bindHero(el) {
     p.onclick = () => show(i);
     p.querySelector('.hn-bar i').addEventListener('animationend', () => { if (i === cur && document.body.contains(el)) show(cur + 1); });
   });
-  el.addEventListener('mouseenter', () => el.classList.add('paused'));
-  el.addEventListener('mouseleave', () => el.classList.remove('paused'));
+  // Pause only while the pointer is on the strip itself (the hero fills the screen)
+  const strip = el.querySelector('.hero-next');
+  strip?.addEventListener('mouseenter', () => el.classList.add('paused'));
+  strip?.addEventListener('mouseleave', () => el.classList.remove('paused'));
 }

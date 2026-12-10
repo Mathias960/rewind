@@ -90,3 +90,27 @@ create policy "avatars owner update" on storage.objects for update to authentica
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "avatars owner delete" on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ── v4 ─ Discord-style profile customisation ──────────────────────────────
+alter table public.profiles
+  add column if not exists pronouns text check (char_length(pronouns) <= 30),
+  add column if not exists status_emoji text check (char_length(status_emoji) <= 16),
+  add column if not exists status_text text check (char_length(status_text) <= 80),
+  add column if not exists banner_color text check (banner_color is null or banner_color ~ '^#[0-9a-fA-F]{6}$'),
+  add column if not exists theme_primary text check (theme_primary is null or theme_primary ~ '^#[0-9a-fA-F]{6}$'),
+  add column if not exists theme_accent text check (theme_accent is null or theme_accent ~ '^#[0-9a-fA-F]{6}$'),
+  add column if not exists name_font text not null default 'default' check (name_font in ('default','serif','mono','hand','arcade','impact')),
+  add column if not exists name_effect text not null default 'none' check (name_effect in ('none','gradient','glow','neon','rainbow')),
+  add column if not exists avatar_deco text not null default 'none' check (avatar_deco in ('none','ring','halo','orbit','cat')),
+  add column if not exists profile_effect text not null default 'none' check (profile_effect in ('none','stars','snow','grain','beam')),
+  add column if not exists links jsonb not null default '[]'::jsonb check (jsonb_typeof(links) = 'array' and jsonb_array_length(links) <= 6);
+
+alter table public.profiles drop constraint if exists profiles_banner_url_check;
+alter table public.profiles add constraint profiles_banner_src check (
+  banner_url is null
+  or banner_url ~ '^https://image\.tmdb\.org/t/p/'
+  or banner_url ~ '^https://mlyvhtsnwxerobosdyuy\.supabase\.co/storage/v1/object/public/avatars/'
+) not valid;
+
+update public.profiles set links = jsonb_build_array(website)
+where website is not null and links = '[]'::jsonb;

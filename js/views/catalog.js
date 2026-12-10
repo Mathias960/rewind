@@ -1,61 +1,60 @@
+import { list } from '../api/tmdb.js';
 import { catalog } from '../api/index.js';
 import { esc } from '../utils.js';
+import { hero, rail, card } from './ui.js';
 
-const TABS = [
-  { id: '', label: 'Trending' },
-  { id: 'film', label: 'Films' },
-  { id: 'series', label: 'Series' },
-  { id: 'anime', label: 'Anime' },
-  { id: 'book', label: 'Books' },
-  { id: 'music', label: 'Music' },
-];
+const PAGES = {
+  film: {
+    hero: 'popular-film', kicker: 'Film populaire',
+    rails: [
+      ['Top 10 des films cette semaine', 'list:trending-film', { top10: true }],
+      ['En ce moment au cinéma', 'list:now-playing'],
+      ['Bientôt en salle', 'list:upcoming', { showDate: true }],
+      ['Les mieux notés de tous les temps', 'list:top-film', { sub: 'Moyenne des votes TMDB, plus de 300 votes' }],
+      ['Oscar du meilleur film', 'award:oscar', { sub: 'Les derniers lauréats, du plus récent au plus ancien' }],
+      ['Palme d’or', 'award:palme', { sub: 'Les derniers films primés à Cannes' }],
+      ['Les plus populaires', 'list:popular-film'],
+    ],
+  },
+  series: {
+    hero: 'trending-series', kicker: 'Série du moment',
+    rails: [
+      ['Top 10 des séries cette semaine', 'list:trending-series', { top10: true }],
+      ['Nouveaux épisodes cette semaine', 'list:on-air'],
+      ['Les mieux notées de tous les temps', 'list:top-series', { sub: 'Moyenne des votes TMDB' }],
+      ['Les plus populaires', 'list:popular-series'],
+    ],
+  },
+  anime: {
+    hero: 'popular-anime', kicker: 'Anime populaire',
+    rails: [
+      ['Top 10 des anime', 'list:popular-anime', { top10: true }],
+      ['En cours de diffusion', 'list:airing-anime'],
+      ['Les mieux notés', 'list:top-anime', { sub: 'Plus de 300 votes sur TMDB' }],
+      ['Films d’animation japonais', 'list:anime-film'],
+    ],
+  },
+};
 
-export async function renderCatalog(type = '') {
+const SIMPLE = { book: ['Livres', 'Les livres les plus consultés aujourd’hui sur OpenLibrary'], music: ['Musique', 'Des albums à découvrir'] };
+
+export async function renderCatalog(type = 'film') {
+  const page = PAGES[type];
+  if (page) {
+    const items = await list(page.hero);
+    return `
+    ${hero(items, page.kicker)}
+    <div class="shelves">${page.rails.map(([t, src, o]) => rail(t, src, o)).join('')}</div>`;
+  }
+
+  const [title, sub] = SIMPLE[type] || SIMPLE.book;
   const items = await catalog(type);
-  const label = TABS.find(t => t.id === type)?.label || 'Trending';
-  const featured = items[0];
-  const rest = items.slice(1);
-
   return `
-  <div class="catalog-wrap">
-    <div class="catalog-header">
-      <h2 class="catalog-title">${label}</h2>
-      <div class="type-tabs">
-        ${TABS.map(t => `<button class="type-tab${type === t.id ? ' active' : ''}" data-type="${t.id}">${t.label}</button>`).join('')}
-      </div>
-    </div>
-
-    ${featured?.poster ? `
-    <a href="#/m/${esc(featured.type)}/${esc(String(featured.id))}" class="catalog-featured"
-       style="background-image:url('${esc(featured.poster.replace('/w300/', '/w780/'))}')">
-      <div class="catalog-featured-info">
-        <span class="catalog-featured-label">${esc(featured.type)}</span>
-        <div class="catalog-featured-title">${esc(featured.title)}</div>
-        <div class="catalog-featured-meta">${featured.year || ''}</div>
-        <span class="catalog-featured-btn">View →</span>
-      </div>
-    </a>` : ''}
-
-    ${rest.length ? `
-    <div class="catalog-grid">
-      ${rest.map(item => posterCard(item)).join('')}
-    </div>` : items.length && !featured?.poster ? `
-    <div class="catalog-grid">
-      ${items.map(item => posterCard(item)).join('')}
-    </div>` : `<div class="empty-feed"><p class="empty-title">Nothing found</p><p class="empty-sub">Try a different category.</p></div>`}
-  </div>`;
-}
-
-function posterCard(item) {
-  return `
-  <a href="#/m/${esc(item.type)}/${esc(String(item.id))}" class="search-card">
-    <div class="poster-wrap">
-      ${item.poster ? `<img src="${esc(item.poster)}" alt="" loading="lazy">` : `<div class="no-poster">◎</div>`}
-      <span class="card-type">${esc(item.type)}</span>
-    </div>
-    <div class="card-info">
-      <b>${esc(item.title)}</b>
-      <span>${[item.year, esc(item.type)].filter(Boolean).join(' · ')}</span>
-    </div>
-  </a>`;
+  <div class="page-head">
+    <h1 class="page-title">${esc(title)}</h1>
+    <p class="page-sub">${esc(sub)}</p>
+  </div>
+  ${items.length
+    ? `<div class="grid">${items.map(i => card(i)).join('')}</div>`
+    : `<p class="muted">Impossible de charger la liste pour l’instant. Réessaie dans un moment.</p>`}`;
 }

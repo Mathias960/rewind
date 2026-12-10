@@ -12,8 +12,8 @@ export async function renderDiary() {
 
   return `
   <div class="diary-wrap">
-    <h2>Your diary</h2>
-    ${Object.keys(grouped).length === 0 ? '<p class="muted">Nothing logged yet. <a href="#/search">Log something</a>.</p>' : ''}
+    <div class="page-head"><h1 class="page-title">Mon journal</h1></div>
+    ${Object.keys(grouped).length === 0 ? '<p class="muted">Ton journal est vide. <a href="#/search">Cherche un titre</a> et donne-lui une note.</p>' : ''}
     ${Object.entries(grouped).map(([month, items]) => `
       <div class="diary-month">
         <h3 class="diary-month-title">${month}</h3>
@@ -24,12 +24,12 @@ export async function renderDiary() {
                 ${e.media_poster ? `<img class="diary-thumb" src="${esc(e.media_poster)}" alt="" loading="lazy">` : '<div class="diary-thumb-empty"></div>'}
                 <div class="diary-info">
                   <span class="diary-title">${esc(e.media_title)}</span>
-                  <span class="diary-type">${esc(e.media_type)}${e.rating ? ' · ' + '★'.repeat(Math.round(e.rating)) : ''}</span>
+                  <span class="diary-type">${esc(TYPE_FR[e.media_type] || e.media_type)}${e.rating ? '  ' + '★'.repeat(Math.round(e.rating)) : ''}</span>
                 </div>
               </a>
               <div class="diary-right">
-                <span class="diary-status">${esc(e.status || '')}</span>
-                <button class="diary-delete" data-id="${esc(e.id)}" title="Delete">✕</button>
+                <span class="diary-status">${esc(STATUS_FR[e.status] || '')}</span>
+                <button class="diary-delete" data-id="${esc(e.id)}" title="Supprimer" aria-label="Supprimer ${esc(e.media_title)} du journal">✕</button>
               </div>
             </div>`).join('')}
         </div>
@@ -41,8 +41,11 @@ function groupByMonth(entries) {
   const out = {};
   for (const e of entries) {
     const d = new Date(e.created_at);
-    const key = d.toLocaleString('en', { month: 'long', year: 'numeric' });
+    const key = d.toLocaleString('fr-FR', { month: 'long', year: 'numeric' });
     (out[key] = out[key] || []).push(e);
   }
   return out;
 }
+
+const TYPE_FR = { film: 'Film', series: 'Série', anime: 'Anime', book: 'Livre', music: 'Album', game: 'Jeu' };
+const STATUS_FR = { watched: 'Vu', watching: 'En cours', want: 'À voir', dropped: 'Abandonné', played: 'Joué', playing: 'En cours', read: 'Lu', reading: 'En cours', listened: 'Écouté', listening: 'En cours' };

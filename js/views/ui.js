@@ -1,0 +1,146 @@
+import { esc } from '../utils.js';
+import { list, awardWinners } from '../api/tmdb.js';
+import { catalog } from '../api/index.js';
+
+const TYPE_LABEL = { film: 'Film', series: 'Série', anime: 'Anime', book: 'Livre', music: 'Album', game: 'Jeu' };
+export const typeLabel = (t) => TYPE_LABEL[t] || t;
+
+export function scoreTier(s) { return s >= 7.5 ? 'hi' : s >= 6 ? 'mid' : 'lo'; }
+export function scoreBadge(s) {
+  return s ? `<span class="score score-${scoreTier(s)}" title="Note TMDB ${s.toFixed(1)}/10">${s.toFixed(1)}</span>` : '';
+}
+
+const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+
+export function card(item, { rank, showDate } = {}) {
+  const href = `#/m/${esc(item.type)}/${esc(String(item.id))}`;
+  const sub = showDate && item.date ? `Sortie le ${fmtDate(item.date)}` : [item.year, typeLabel(item.type)].filter(Boolean).join(', ');
+  return `
+  <a href="${href}" class="card${rank ? ' card-ranked' : ''}">
+    ${rank ? `<span class="rank" aria-hidden="true">${rank}</span>` : ''}
+    <div class="card-poster">
+      ${item.poster ? `<img src="${esc(item.poster)}" alt="" loading="lazy">` : `<div class="no-poster"></div>`}
+      ${scoreBadge(item.score)}
+    </div>
+    <div class="card-text">
+      <b>${rank ? `<span class="sr-only">N° ${rank} : </span>` : ''}${esc(item.title)}</b>
+      <span>${esc(sub)}</span>
+    </div>
+  </a>`;
+}
+
+/* A horizontal shelf. Filled after paint by fillRails() so the page shows instantly. */
+export function rail(title, src, { sub = '', top10 = false, showDate = false, items = null } = {}) {
+  if (items && !items.length) return '';
+  const body = items
+    ? items.map(i => card(i, { showDate })).join('')
+    : Array.from({ length: 8 }, () => '<div class="card card-skel"><div class="card-poster"></div></div>').join('');
+  return `
+  <section class="rail${top10 ? ' rail-top10' : ''}"${src ? ` data-src="${esc(src)}"` : ''}${top10 ? ' data-top10' : ''}${showDate ? ' data-date' : ''}>
+    <header class="rail-head">
+      <div>
+        <h2 class="rail-title">${esc(title)}</h2>
+        ${sub ? `<p class="rail-sub">${esc(sub)}</p>` : ''}
+      </div>
+      <div class="rail-arrows">
+        <button type="button" class="rail-btn" data-dir="-1" aria-label="Précédent">${chevron(-1)}</button>
+        <button type="button" class="rail-btn" data-dir="1" aria-label="Suivant">${chevron(1)}</button>
+      </div>
+    </header>
+    <div class="rail-track">${body}</div>
+  </section>`;
+}
+
+function chevron(dir) {
+  return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${dir < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
+}
+
+async function resolve(src) {
+  const [kind, name] = src.split(':');
+  if (kind === 'list') return list(name);
+  if (kind === 'award') return awardWinners(name);
+  if (kind === 'catalog') return catalog(name);
+  return [];
+}
+
+export function bindUI(root) {
+  root.querySelectorAll('.rail[data-src]').forEach(async (sec) => {
+    {
+      const items = (await resolve(sec.dataset.src).catch(() => [])).slice(0, sec.hasAttribute('data-top10') ? 10 : 20);
+      if (!items.length) { sec.remove(); return; }
+      sec.querySelector('.rail-track').innerHTML = items.map((it, i) =>
+        card(it, { rank: sec.hasAttribute('data-top10') ? i + 1 : 0, showDate: sec.hasAttribute('data-date') })).join('');
+    }
+    bindArrows(sec);
+  });
+  root.querySelectorAll('.rail:not([data-src])').forEach(bindArrows);
+  root.querySelectorAll('.hero').forEach(bindHero);
+}
+
+function bindArrows(sec) {
+  const track = sec.querySelector('.rail-track');
+  const [prev, next] = sec.querySelectorAll('.rail-btn');
+  if (!track || !prev) return;
+  const sync = () => {
+    prev.disabled = track.scrollLeft < 8;
+    next.disabled = track.scrollLeft + track.clientWidth > track.scrollWidth - 8;
+  };
+  sec.querySelectorAll('.rail-btn').forEach(b => b.onclick = () =>
+    track.scrollBy({ left: +b.dataset.dir * track.clientWidth * 0.85, behavior: 'smooth' }));
+  track.addEventListener('scroll', sync, { passive: true });
+  requestAnimationFrame(sync);
+}
+
+/* ── Hero: rotating backdrops with a picker list ─────────────────── */
+export function hero(items, kicker) {
+  const slides = items.filter(i => i.backdrop).slice(0, 5);
+  if (!slides.length) return '';
+  return `
+  <section class="hero" aria-roledescription="carrousel">
+    ${slides.map((s, i) => `
+    <article class="hero-slide${i === 0 ? ' on' : ''}" data-i="${i}" ${i ? 'aria-hidden="true"' : ''}>
+      <img class="hero-img" src="${esc(s.backdrop)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
+      <div class="hero-copy">
+        <p class="hero-kicker">${esc(kicker)}</p>
+        <h1 class="hero-title">${esc(s.title)}</h1>
+        <p class="hero-meta">
+          ${scoreBadge(s.score)}
+          <span>${esc([typeLabel(s.type), s.year].filter(Boolean).join(', '))}</span>
+        </p>
+        ${s.overview ? `<p class="hero-overview">${esc(s.overview)}</p>` : ''}
+        <a class="btn-amber" href="#/m/${esc(s.type)}/${esc(String(s.id))}" ${i ? 'tabindex="-1"' : ''}>Voir la fiche</a>
+      </div>
+    </article>`).join('')}
+    <ol class="hero-picker">
+      ${slides.map((s, i) => `
+      <li><button type="button" class="hero-pick${i === 0 ? ' on' : ''}" data-i="${i}" aria-label="${esc(s.title)}">
+        <img src="${esc(s.poster)}" alt="" loading="lazy">
+        <span>${esc(s.title)}</span>
+      </button></li>`).join('')}
+    </ol>
+  </section>`;
+}
+
+function bindHero(el) {
+  const slides = [...el.querySelectorAll('.hero-slide')];
+  const picks = [...el.querySelectorAll('.hero-pick')];
+  let cur = 0, timer;
+  const show = (n) => {
+    cur = (n + slides.length) % slides.length;
+    slides.forEach((s, i) => {
+      s.classList.toggle('on', i === cur);
+      s.toggleAttribute('aria-hidden', i !== cur);
+      s.querySelector('a').tabIndex = i === cur ? 0 : -1;
+    });
+    picks.forEach((p, i) => p.classList.toggle('on', i === cur));
+  };
+  const auto = () => {
+    clearInterval(timer);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    timer = setInterval(() => { if (!document.body.contains(el)) return clearInterval(timer); show(cur + 1); }, 8000);
+  };
+  picks.forEach((p, i) => p.onclick = () => { show(i); auto(); });
+  el.addEventListener('mouseenter', () => clearInterval(timer));
+  el.addEventListener('mouseleave', auto);
+  auto();
+}

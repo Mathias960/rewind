@@ -8,7 +8,7 @@ export async function renderProfile(username) {
     .eq('username', username)
     .single();
 
-  if (!profile) return `<div class="error-wrap"><h2>User not found</h2><a href="#/home">Back</a></div>`;
+  if (!profile) return `<div class="error-wrap"><h1>Utilisateur introuvable</h1><a class="btn-amber" href="#/home">Retour à l’accueil</a></div>`;
 
   const { data: entries, count } = await window.supabase
     .from('entries')
@@ -30,36 +30,36 @@ export async function renderProfile(username) {
         ${profile.bio ? `<p class="profile-bio">${esc(profile.bio)}</p>` : ''}
         ${isMe ? `
         <div class="profile-actions">
-          <a href="#/diary" class="btn-sm">Diary</a>
-          <button type="button" class="btn-sm" id="signOutBtn">Sign out</button>
+          <a href="#/diary" class="btn-sm">Journal</a>
+          <button type="button" class="btn-sm" id="signOutBtn">Se déconnecter</button>
         </div>
         <details class="profile-edit">
-          <summary class="btn-sm">Edit profile</summary>
+          <summary class="btn-sm">Modifier le profil</summary>
           <form id="profileForm" class="log-form">
-            <label>Display name
+            <label>Nom affiché
               <input name="display_name" maxlength="40" value="${esc(profile.display_name || '')}">
             </label>
             <label>Bio
               <textarea name="bio" rows="3" maxlength="300">${esc(profile.bio || '')}</textarea>
             </label>
-            <button type="submit" class="btn-primary">Save</button>
+            <button type="submit" class="btn-amber">Enregistrer</button>
             <div class="form-msg" id="profileMsg"></div>
           </form>
         </details>` : ''}
       </div>
       <div class="profile-stats">
-        <div class="stat-block"><span class="stat-n">${stats.total}</span><span class="stat-l">Logged</span></div>
+        <div class="stat-block"><span class="stat-n">${stats.total}</span><span class="stat-l">Titres</span></div>
         <div class="stat-block"><span class="stat-n">${stats.films}</span><span class="stat-l">Films</span></div>
-        <div class="stat-block"><span class="stat-n">${stats.series}</span><span class="stat-l">Series</span></div>
+        <div class="stat-block"><span class="stat-n">${stats.series}</span><span class="stat-l">Séries</span></div>
         <div class="stat-block"><span class="stat-n">${stats.anime}</span><span class="stat-l">Anime</span></div>
-        <div class="stat-block"><span class="stat-n">${stats.books}</span><span class="stat-l">Books</span></div>
-        <div class="stat-block"><span class="stat-n">${stats.avg}</span><span class="stat-l">Avg ★</span></div>
+        <div class="stat-block"><span class="stat-n">${stats.books}</span><span class="stat-l">Livres</span></div>
+        <div class="stat-block"><span class="stat-n">${stats.avg}</span><span class="stat-l">Note moyenne</span></div>
       </div>
     </div>
 
     ${recentPosters.length ? `
     <section class="profile-section">
-      <h3 class="section-title">Recent</h3>
+      <h2 class="rail-title">Derniers titres notés</h2>
       <div class="poster-grid">
         ${recentPosters.map(e => `
           <a href="#/m/${esc(e.media_type)}/${esc(e.media_id)}" class="poster-card" title="${esc(e.media_title)}">
@@ -69,7 +69,7 @@ export async function renderProfile(username) {
       </div>
     </section>` : ''}
 
-    ${(entries || []).length === 0 ? `<p class="muted" style="margin-top:40px">Nothing logged yet.</p>` : ''}
+    ${(entries || []).length === 0 ? `<p class="muted" style="margin-top:40px">Aucun titre noté pour l’instant.</p>` : ''}
   </div>`;
 }
 

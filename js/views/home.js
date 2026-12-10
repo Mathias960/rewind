@@ -1,105 +1,70 @@
-import { currentUser } from '../auth.js';
-import { catalog } from '../api/index.js';
+import { list } from '../api/tmdb.js';
 import { esc } from '../utils.js';
+import { hero, rail } from './ui.js';
 
 export async function renderHome() {
-  const [{ data: entries }, { data: profile }, trendingItems] = await Promise.all([
+  const [heroItems, { data: entries }] = await Promise.all([
+    list('trending'),
     window.supabase
       .from('entries')
-      .select('*, profiles(username, display_name)')
+      .select('*, profiles(username)')
       .order('created_at', { ascending: false })
-      .limit(40),
-    window.supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', currentUser.id)
-      .single(),
-    catalog(''),
+      .limit(12),
   ]);
 
-  const username = profile?.username || currentUser.id;
-  const hasEntries = entries?.length > 0;
-
   return `
-  <div class="home-wrap">
-    <div class="home-feed">
-      ${hasEntries ? `
-        <div class="section-title">Recent activity</div>
-        ${entries.map(e => feedCard(e)).join('')}
-      ` : `
-        <div class="section-title">Recent activity</div>
-        <div class="empty-feed">
-          <p class="empty-title">Nothing logged yet</p>
-          <p class="empty-sub">Be the first. <a href="#/catalog">Browse the catalogue</a> or <a href="#/search">search for something</a> to log.</p>
-        </div>
-      `}
-
-      ${trendingItems.length ? `
-        <div class="section-title" style="margin-top:40px">Trending this week</div>
-        <div class="mini-grid">
-          ${trendingItems.slice(0, 12).map(item => `
-            <a href="#/m/${esc(item.type)}/${esc(String(item.id))}" class="search-card">
-              <div class="poster-wrap">
-                ${item.poster ? `<img src="${esc(item.poster)}" alt="" loading="lazy">` : '<div class="no-poster">◎</div>'}
-              </div>
-              <div class="card-info">
-                <b>${esc(item.title)}</b>
-                <span>${[item.year, esc(item.type)].filter(Boolean).join(' · ')}</span>
-              </div>
-            </a>`).join('')}
-        </div>
-      ` : ''}
-    </div>
-
-    <aside class="home-aside">
-      <div class="aside-block">
-        <div class="aside-username">@${esc(username)}</div>
-        <a href="#/u/${esc(username)}" class="btn-sm">View profile</a>
-        <a href="#/catalog" class="btn-sm">Browse catalogue</a>
-        <a href="#/search" class="btn-sm">Log something</a>
-      </div>
-      <div class="aside-block">
-        <div class="section-title" style="margin-bottom:12px">Categories</div>
-        <div class="type-pills">
-          ${['film','series','anime','book','music'].map(t =>
-            `<a href="#/catalog?type=${t}" class="pill">${t}</a>`).join('')}
-        </div>
-      </div>
-    </aside>
+  ${hero(heroItems, 'Tendance aujourd’hui')}
+  <div class="shelves">
+    ${rail('Top 10 des films cette semaine', 'list:trending-film', { top10: true })}
+    ${rail('En ce moment au cinéma', 'list:now-playing')}
+    ${rail('Les séries dont tout le monde parle', 'list:trending-series')}
+    ${rail('Les mieux notés de tous les temps', 'list:top-film', { sub: 'Moyenne des votes TMDB, plus de 300 votes' })}
+    ${rail('Oscar du meilleur film', 'award:oscar', { sub: 'Les derniers lauréats, du plus récent au plus ancien' })}
+    ${rail('Anime populaires', 'list:popular-anime')}
+    ${rail('Palme d’or', 'award:palme', { sub: 'Les derniers films primés à Cannes' })}
+    ${rail('Bientôt en salle', 'list:upcoming', { showDate: true })}
+    ${activity(entries || [])}
   </div>`;
 }
 
-function feedCard(e) {
-  const user = e.profiles?.username || 'unknown';
-  const stars = e.rating ? '★'.repeat(Math.round(e.rating)) + '☆'.repeat(5 - Math.round(e.rating)) : '';
-  const ago = timeAgo(e.created_at);
+function activity(entries) {
+  if (!entries.length) {
+    return `
+    <section class="activity-empty">
+      <h2 class="rail-title">Personne n’a encore rien noté</h2>
+      <p>Ouvre la fiche d’un film ou d’une série et donne ta note. Elle apparaîtra ici pour toute la communauté.</p>
+    </section>`;
+  }
   return `
-  <div class="feed-card">
-    ${e.media_poster ? `<a href="#/m/${esc(e.media_type)}/${esc(e.media_id)}"><img class="feed-poster" src="${esc(e.media_poster)}" alt="" loading="lazy"></a>` : ''}
-    <div class="feed-body">
-      <div class="feed-top">
-        <a href="#/u/${esc(user)}" class="feed-user">@${esc(user)}</a>
-        <span class="feed-verb">${verbLabel(e.status)}</span>
-        <a href="#/m/${esc(e.media_type)}/${esc(e.media_id)}" class="feed-title">${esc(e.media_title)}</a>
-      </div>
-      ${stars ? `<div class="feed-stars">${stars}</div>` : ''}
-      ${e.review ? `<p class="feed-review">${esc(e.review.slice(0, 160))}${e.review.length > 160 ? '…' : ''}</p>` : ''}
-      <div class="feed-meta"><span>${esc(e.media_type)}</span> · ${ago}</div>
-    </div>
-  </div>`;
+  <section class="activity">
+    <h2 class="rail-title">Activité de la communauté</h2>
+    <ul class="activity-list">
+      ${entries.map(e => `
+      <li class="activity-item">
+        <a href="#/m/${esc(e.media_type)}/${esc(e.media_id)}" class="activity-poster">
+          ${e.media_poster ? `<img src="${esc(e.media_poster)}" alt="" loading="lazy">` : ''}
+        </a>
+        <div>
+          <p><a class="activity-user" href="#/u/${esc(e.profiles?.username || '')}">@${esc(e.profiles?.username || '?')}</a>
+          ${esc(verb(e.status))} <a class="activity-title" href="#/m/${esc(e.media_type)}/${esc(e.media_id)}">${esc(e.media_title)}</a></p>
+          ${e.rating ? `<p class="activity-stars" aria-label="${e.rating} sur 5">${'★'.repeat(Math.round(e.rating))}<span>${'★'.repeat(5 - Math.round(e.rating))}</span></p>` : ''}
+          ${e.review ? `<p class="activity-review">${esc(e.review.slice(0, 180))}${e.review.length > 180 ? '…' : ''}</p>` : ''}
+          <p class="activity-when">${timeAgo(e.created_at)}</p>
+        </div>
+      </li>`).join('')}
+    </ul>
+  </section>`;
 }
 
-function verbLabel(status) {
-  const m = { watched: 'watched', watching: 'watching', want: 'wants to watch', dropped: 'dropped', playing: 'playing', played: 'played', reading: 'reading', read: 'read', listening: 'listening', listened: 'listened' };
-  return m[status] || esc(status || '');
-}
+const VERBS = { watched: 'a vu', watching: 'regarde', want: 'veut voir', dropped: 'a abandonné', playing: 'joue à', played: 'a joué à', reading: 'lit', read: 'a lu', listening: 'écoute', listened: 'a écouté' };
+const verb = (s) => VERBS[s] || 'a noté';
 
-function timeAgo(iso) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m}m ago`;
+export function timeAgo(iso) {
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return 'à l’instant';
+  if (m < 60) return `il y a ${m} min`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
+  if (h < 24) return `il y a ${h} h`;
+  const d = Math.floor(h / 24);
+  return `il y a ${d} jour${d > 1 ? 's' : ''}`;
 }

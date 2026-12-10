@@ -23,11 +23,12 @@ export async function search(query, type = '') {
   if (!query || query.length < 2) return [];
   switch (type) {
     case 'film':   return hasKey() ? tmdbSearch(query, 'film') : wikiSearchFilms(query);
-    case 'series': return searchSeries(query);
-    case 'anime':  return searchAnime(query);
+    case 'series': return hasKey() ? tmdbSearch(query, 'series') : searchSeries(query);
+    case 'anime':  return hasKey() ? tmdbSearch(query, 'anime') : searchAnime(query);
     case 'book':   return searchBooks(query);
     case 'music':  return searchMusic(query);
     default: {
+      if (hasKey()) return tmdbSearch(query);
       const [films, series, anime] = await Promise.all([
         hasKey() ? tmdbSearch(query, 'film') : wikiSearchFilms(query),
         searchSeries(query),
@@ -68,7 +69,7 @@ export async function fetchMedia(type, id) {
     case 'film':   return hasKey() ? tmdbFetchMedia('film', id) : wikiFetchFilm(id);
     case 'series': return hasKey() ? tmdbFetchMedia('series', id) : fetchSeries(id);
     case 'anime':  return hasKey() ? tmdbFetchMedia('anime', id) : fetchAnime(id);
-    case 'book':   return fetchBook('book', id);
+    case 'book':   return fetchBook(id);
     case 'music':  return fetchMusic(id);
     default: return null;
   }

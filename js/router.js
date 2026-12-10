@@ -3,11 +3,12 @@ import { esc } from './utils.js';
 import { renderLanding } from './views/landing.js';
 import { renderHome } from './views/home.js';
 import { renderProfile } from './views/profile.js';
-import { renderMedia } from './views/media.js';
+import { renderMedia, bindMediaExtras } from './views/media.js';
 import { renderSearch } from './views/search.js';
 import { renderDiary } from './views/diary.js';
 import { renderCatalog } from './views/catalog.js';
-import { renderNav } from './views/nav.js';
+import { renderNav, bindNav } from './views/nav.js';
+import { bindUI, card } from './views/ui.js';
 
 const app = document.getElementById('app');
 
@@ -47,6 +48,7 @@ async function route() {
 
   view.innerHTML = '';
   view.className = 'view';
+  scrollTo(0, 0);
 
   if (!currentUser || path === '/') {
     document.body.className = 'landing';
@@ -60,43 +62,34 @@ async function route() {
   if (path === '/me') {
     const { data } = await window.supabase.from('profiles').select('username').eq('id', currentUser.id).maybeSingle();
     if (data) location.replace(`#/u/${encodeURIComponent(data.username)}`);
-    else view.innerHTML = `<div class="error-wrap"><h2>No profile yet</h2><p class="muted">Your profile row is missing. Run the v2 block of supabase.sql.</p></div>`;
+    else view.innerHTML = `<div class="error-wrap"><h1>Profil introuvable</h1><p class="muted">Déconnecte-toi puis reconnecte-toi pour le recréer.</p></div>`;
   } else if (path === '/home') {
+    view.className = 'view view-bleed';
     view.innerHTML = await renderHome();
+    bindUI(view);
   } else if (parts[0] === 'u' && parts[1]) {
     view.innerHTML = await renderProfile(parts[1]);
     bindProfile(view);
   } else if (parts[0] === 'm' && parts[1] && parts[2]) {
+    view.className = 'view view-bleed';
     view.innerHTML = await renderMedia(parts[1], parts[2]);
     bindMedia(view);
-  } else if (path === '/search') {
+    bindMediaExtras(view);
+    bindUI(view);
+  } else if (path.split('?')[0] === '/search') {
     view.innerHTML = renderSearch();
     bindSearch(view);
   } else if (path === '/diary') {
     view.innerHTML = await renderDiary();
     bindDiary(view);
   } else if (path.startsWith('/catalog')) {
-    const type = new URLSearchParams(path.split('?')[1] || '').get('type') || '';
+    const type = new URLSearchParams(path.split('?')[1] || '').get('type') || 'film';
+    view.className = ['film', 'series', 'anime'].includes(type) ? 'view view-bleed' : 'view';
     view.innerHTML = await renderCatalog(type);
-    bindCatalog(view);
+    bindUI(view);
   } else {
     location.hash = '#/home';
   }
-}
-
-function bindNav(nav) {
-  nav.querySelectorAll('[data-href]').forEach(el => {
-    el.onclick = (e) => { e.preventDefault(); location.hash = el.dataset.href; };
-  });
-  function markActive() {
-    const h = location.hash.split('?')[0];
-    nav.querySelectorAll('.nav-link').forEach(el => {
-      const href = el.dataset.href?.split('?')[0];
-      el.classList.toggle('active', !!href && h === href);
-    });
-  }
-  markActive();
-  window.addEventListener('hashchange', markActive);
 }
 
 function bindLanding(view) {
@@ -112,7 +105,7 @@ function bindLanding(view) {
       location.hash = '#/home';
     } catch (err) {
       showFormError(view, '#loginErr', friendlyError(err));
-    } finally { btn.disabled = false; btn.textContent = 'Sign in'; }
+    } finally { btn.disabled = false; btn.textContent = 'Se connecter'; }
   });
 
   view.querySelector('#registerForm')?.addEventListener('submit', async (e) => {
@@ -129,12 +122,12 @@ function bindLanding(view) {
       e.target.innerHTML = `
         <div class="email-sent">
           <div class="email-sent-icon">✉</div>
-          <p>Confirmation email sent to <b>${esc(email)}</b>.</p>
-          <p class="email-sent-sub">Click the link in the email to activate your account.</p>
+          <p>E-mail de confirmation envoyé à <b>${esc(email)}</b>.</p>
+          <p class="email-sent-sub">Clique sur le lien dans l’e-mail pour activer ton compte.</p>
         </div>`;
     } catch (err) {
       showFormError(view, '#registerErr', friendlyError(err));
-    } finally { btn.disabled = false; btn.textContent = 'Create account'; }
+    } finally { btn.disabled = false; btn.textContent = 'Créer mon compte'; }
   });
 
   // Tab switching (Sign in / Create account)
@@ -191,18 +184,18 @@ function bindMedia(view) {
       media_id: data.media_id,
       media_title: data.media_title,
       media_poster: data.media_poster,
-      status: data.status,
+      status: data.status || null,
       rating: data.rating ? parseFloat(data.rating) : null,
       review: data.review || null,
     }, { onConflict: 'user_id,media_type,media_id' });
     if (error) {
       btn.disabled = false;
-      btn.textContent = 'Save';
-      return showFormError(view, '#logMsg', error.code === '23503' ? 'Profile missing — run the v2 block of supabase.sql.' : error.message);
+      btn.textContent = 'Enregistrer';
+      return showFormError(view, '#logMsg', error.code === '23503' ? 'Ton profil est introuvable. Déconnecte-toi puis reconnecte-toi.' : error.message);
     }
     showFormError(view, '#logMsg', '');
-    btn.textContent = 'Saved ✓';
-    setTimeout(() => { btn.disabled = false; btn.textContent = 'Save'; }, 1500);
+    btn.textContent = 'Enregistré';
+    setTimeout(() => { btn.disabled = false; btn.textContent = 'Enregistrer'; }, 1500);
   });
 }
 
@@ -211,27 +204,12 @@ function bindSearch(view) {
   const results = view.querySelector('#searchResults');
   const typeHidden = view.querySelector('#searchTypeFilter');
 
-  function cardHtml(item, i) {
-    return `<a href="#/m/${esc(item.type)}/${esc(String(item.id))}" class="search-card" style="animation-delay:${i * 0.04}s">
-      <div class="poster-wrap">
-        ${item.poster ? `<img src="${esc(item.poster)}" alt="" loading="lazy">` : `<div class="no-poster">◎</div>`}
-        <span class="card-type">${esc(item.type)}</span>
-      </div>
-      <div class="card-info">
-        <b>${esc(item.title)}</b>
-        <span>${[item.year, esc(item.type)].filter(Boolean).join(' · ')}</span>
-      </div>
-    </a>`;
-  }
-
   function skeleton(n = 12) {
-    return `<div class="skeleton-grid">${Array.from({length: n}, () =>
-      `<div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-info"></div></div>`
-    ).join('')}</div>`;
+    return Array.from({ length: n }, () => '<div class="card card-skel"><div class="card-poster"></div></div>').join('');
   }
 
   function showCards(items) {
-    results.innerHTML = items.length ? items.map((item, i) => cardHtml(item, i)).join('') : '<p class="search-status">No results.</p>';
+    results.innerHTML = items.length ? items.map(item => card(item)).join('') : '<p class="search-status">Aucun résultat. Vérifie l’orthographe ou change de catégorie.</p>';
   }
 
   async function loadTrending(type) {
@@ -241,12 +219,10 @@ function bindSearch(view) {
     if (!input.value.trim()) showCards(items);
   }
 
-  loadTrending(typeHidden?.value || '');
 
   view.querySelectorAll('[data-search-type-btn]').forEach(btn => {
     btn.onclick = () => {
-      view.querySelectorAll('[data-search-type-btn]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      view.querySelectorAll('[data-search-type-btn]').forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-pressed', b === btn); });
       const t = btn.dataset.searchTypeBtn;
       if (typeHidden) typeHidden.value = t;
       if (!input.value.trim()) loadTrending(t);
@@ -266,6 +242,9 @@ function bindSearch(view) {
       showCards(items);
     }, 300);
   });
+
+  if (input.value.trim().length >= 2) input.dispatchEvent(new Event('input'));
+  else loadTrending(typeHidden?.value || '');
 }
 
 function bindDiary(view) {
@@ -283,15 +262,6 @@ function bindDiary(view) {
   });
 }
 
-function bindCatalog(view) {
-  view.querySelectorAll('[data-type]').forEach(btn => {
-    btn.onclick = () => {
-      const t = btn.dataset.type;
-      location.hash = t ? `#/catalog?type=${t}` : '#/catalog';
-    };
-  });
-}
-
 function showFormError(view, selector, msg, type = 'err') {
   const el = view.querySelector(selector);
   if (el) { el.textContent = msg; el.className = `form-msg ${type}`; }
@@ -299,12 +269,12 @@ function showFormError(view, selector, msg, type = 'err') {
 
 function friendlyError(err) {
   const m = err.message || String(err);
-  if (m.includes('Failed to fetch') || m.includes('fetch')) return 'Cannot connect. Add your Supabase keys to js/config.js.';
-  if (m.includes('Invalid login credentials')) return 'Wrong email or password.';
-  if (m.includes('Email not confirmed')) return 'Please confirm your email first.';
-  if (m.includes('User already registered')) return 'This email is already registered. Sign in instead.';
-  if (m.includes('duplicate') || m.includes('unique')) return 'Username already taken.';
-  if (m.includes('Password should be')) return 'Password must be at least 8 characters.';
+  if (m.includes('Failed to fetch') || m.includes('fetch')) return 'Connexion impossible. Vérifie ta connexion internet.';
+  if (m.includes('Invalid login credentials')) return 'E-mail ou mot de passe incorrect.';
+  if (m.includes('Email not confirmed')) return 'Confirme d’abord ton adresse e-mail.';
+  if (m.includes('User already registered')) return 'Cet e-mail a déjà un compte. Connecte-toi.';
+  if (m.includes('duplicate') || m.includes('unique')) return 'Ce pseudo est déjà pris.';
+  if (m.includes('Password should be')) return 'Le mot de passe doit faire au moins 8 caractères.';
   return m;
 }
 

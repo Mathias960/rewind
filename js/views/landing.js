@@ -7,30 +7,29 @@ export function renderLanding() {
         <div class="hero-overlay"></div>
       </div>
       <div class="hero-content">
-        <span class="hero-eyebrow">Your cultural diary</span>
-        <h1 class="hero-title">REWIND</h1>
-        <p class="hero-sub">Log every film, series, anime, game and album you experience. Share your taste with the world.</p>
+                <h1 class="landing-title">Rewind</h1>
+        <p class="hero-sub">Le journal de tout ce que tu regardes, lis et écoutes. Note, commente et partage tes goûts.</p>
         <div class="auth-card">
           <div class="auth-tabs">
-            <button class="auth-tab active" data-tab="loginPanel">Sign in</button>
-            <button class="auth-tab" data-tab="registerPanel">Create account</button>
+            <button class="auth-tab active" data-tab="loginPanel">Connexion</button>
+            <button class="auth-tab" data-tab="registerPanel">Inscription</button>
           </div>
 
           <div id="loginPanel" class="auth-panel">
             <form id="loginForm" class="auth-form" autocomplete="on">
-              <input name="email" type="email" placeholder="Email" required autocomplete="email">
-              <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
-              <button type="submit">Sign in</button>
+              <input name="email" type="email" placeholder="E-mail" required autocomplete="email">
+              <input name="password" type="password" placeholder="Mot de passe" required autocomplete="current-password">
+              <button type="submit">Se connecter</button>
               <p id="loginErr" class="form-msg"></p>
             </form>
           </div>
 
           <div id="registerPanel" class="auth-panel" hidden>
             <form id="registerForm" class="auth-form" autocomplete="on">
-              <input name="username" type="text" placeholder="Username" required pattern="[a-z0-9_]{2,24}" title="2–24 chars: letters, numbers or _" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')">
-              <input name="email" type="email" placeholder="Email" required autocomplete="email">
-              <input name="password" type="password" placeholder="Password (8+ chars)" required minlength="8" autocomplete="new-password">
-              <button type="submit">Create account</button>
+              <input name="username" type="text" placeholder="Pseudo" required pattern="[a-z0-9_]{2,24}" title="2 à 24 caractères : lettres, chiffres ou _" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')">
+              <input name="email" type="email" placeholder="E-mail" required autocomplete="email">
+              <input name="password" type="password" placeholder="Mot de passe (8 caractères minimum)" required minlength="8" autocomplete="new-password">
+              <button type="submit">Créer mon compte</button>
               <p id="registerErr" class="form-msg"></p>
             </form>
           </div>
@@ -41,18 +40,18 @@ export function renderLanding() {
     <section class="landing-features">
       <div class="feature">
         <div class="feat-icon">◎</div>
-        <h3>Log everything</h3>
-        <p>Films, series, anime, games, books, music. One place for all your culture.</p>
+        <h3>Tout au même endroit</h3>
+        <p>Films, séries, anime, livres et musique, dans un seul journal.</p>
       </div>
       <div class="feature">
         <div class="feat-icon">◈</div>
-        <h3>Your public profile</h3>
-        <p>Share a link. Everyone can see what you've watched, your ratings, your lists.</p>
+        <h3>Un profil à partager</h3>
+        <p>Envoie ton lien : on voit ce que tu as vu et les notes que tu as données.</p>
       </div>
       <div class="feature">
         <div class="feat-icon">◉</div>
-        <h3>Keep a diary</h3>
-        <p>Every watch logged with date, rating and review. Your cultural timeline.</p>
+        <h3>Ton historique</h3>
+        <p>Chaque titre noté reste daté, avec ta note et ton avis.</p>
       </div>
     </section>
   </div>`;

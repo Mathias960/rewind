@@ -1,39 +1,77 @@
 import { TMDB_KEY } from '../config.js';
 
 const BASE = 'https://api.themoviedb.org/3';
-const IMG = 'https://image.tmdb.org/t/p/w300';
+const IMG = 'https://image.tmdb.org/t/p/w342';
 const IMG_BIG = 'https://image.tmdb.org/t/p/w1280';
+const IMG_FACE = 'https://image.tmdb.org/t/p/w185';
+const IMG_LOGO = 'https://image.tmdb.org/t/p/w92';
+const LANG = 'language=fr-FR&region=FR';
 
 export function hasKey() { return TMDB_KEY && !TMDB_KEY.startsWith('YOUR'); }
 
+// ponytail: in-memory cache per page load, enough to make back/forward instant
+const cache = new Map();
 async function tmdb(path) {
   if (!hasKey()) return null;
   const sep = path.includes('?') ? '&' : '?';
-  const r = await fetch(`${BASE}${path}${sep}api_key=${TMDB_KEY}`).catch(() => null);
-  if (!r?.ok) return null;
-  return r.json();
-}
-
-export async function trending() {
-  const data = await tmdb('/trending/all/week?language=en-US');
-  return (data?.results || []).map(item => normalise(item));
-}
-
-export async function popular(type) {
-  if (type === 'anime') {
-    const data = await tmdb('/discover/tv?with_genres=16&with_origin_country=JP&sort_by=popularity.desc&language=en-US');
-    return (data?.results || []).map(item => normalise(item, 'anime'));
+  const url = `${BASE}${path}${sep}api_key=${TMDB_KEY}&${LANG}`;
+  if (!cache.has(url)) {
+    cache.set(url, fetch(url).then(r => r.ok ? r.json() : null).catch(() => null));
   }
-  const endpoint = type === 'film' ? 'movie' : 'tv';
-  const data = await tmdb(`/${endpoint}/popular?language=en-US`);
-  return (data?.results || []).map(item => normalise(item, type));
+  return cache.get(url);
+}
+
+// Named shelves. kind 'tv' items are typed 'series' (or 'anime' via hint).
+const LISTS = {
+  'trending':        ['/trending/all/day', null],
+  'trending-film':   ['/trending/movie/week', 'film'],
+  'trending-series': ['/trending/tv/week', 'series'],
+  'now-playing':     ['/movie/now_playing', 'film'],
+  'upcoming':        ['/movie/upcoming', 'film'],
+  'top-film':        ['/movie/top_rated', 'film'],
+  'popular-film':    ['/movie/popular', 'film'],
+  'top-series':      ['/tv/top_rated', 'series'],
+  'popular-series':  ['/tv/popular', 'series'],
+  'on-air':          ['/tv/on_the_air', 'series'],
+  'popular-anime':   ['/discover/tv?with_genres=16&with_origin_country=JP&sort_by=popularity.desc', 'anime'],
+  'top-anime':       ['/discover/tv?with_genres=16&with_origin_country=JP&sort_by=vote_average.desc&vote_count.gte=300', 'anime'],
+  'airing-anime':    ['/discover/tv?with_genres=16&with_origin_country=JP&sort_by=popularity.desc&air_date.gte={today}', 'anime'],
+  'anime-film':      ['/discover/movie?with_genres=16&with_origin_country=JP&sort_by=popularity.desc', 'film'],
+};
+
+export async function list(name) {
+  const [path, hint] = LISTS[name];
+  const data = await tmdb(path.replace('{today}', new Date().toISOString().slice(0, 10)));
+  return (data?.results || [])
+    .filter(i => i.media_type !== 'person' && i.poster_path)
+    .map(i => normalise(i, hint));
+}
+
+// Kept for the older callers in api/index.js
+export const trending = () => list('trending');
+export const popular = (type) => list({ film: 'popular-film', series: 'popular-series', anime: 'popular-anime' }[type]);
+
+// Award winners come from Wikidata (TMDB has no awards data), then TMDB for posters.
+const AWARDS = { oscar: 'Q102427', palme: 'Q179808' };
+export async function awardWinners(award, limit = 18) {
+  const key = `rewind-award2-${award}`;
+  let ids = JSON.parse(sessionStorage.getItem(key) || 'null');
+  if (!ids) {
+    const q = `SELECT ?tmdb (MIN(?d) AS ?date) WHERE { ?f wdt:P166 wd:${AWARDS[award]}; wdt:P4947 ?tmdb. OPTIONAL { ?f wdt:P577 ?d } } GROUP BY ?tmdb ORDER BY DESC(?date) LIMIT ${limit}`;
+    const r = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`).catch(() => null);
+    const json = r?.ok ? await r.json().catch(() => null) : null;
+    ids = (json?.results?.bindings || []).map(b => b.tmdb.value);
+    if (ids.length) sessionStorage.setItem(key, JSON.stringify(ids));
+  }
+  const films = await Promise.all(ids.map(id => tmdb(`/movie/${id}`)));
+  return films.filter(f => f?.poster_path).map(f => normalise(f, 'film'));
 }
 
 export async function search(query, type = '') {
-  const endpoint = type === 'film' ? 'movie' : type === 'series' ? 'tv' : type === 'anime' ? 'tv' : 'multi';
+  const endpoint = type === 'film' ? 'movie' : type === 'series' || type === 'anime' ? 'tv' : 'multi';
   const data = await tmdb(`/search/${endpoint}?query=${encodeURIComponent(query)}&include_adult=false`);
   if (!data?.results) return [];
-  return data.results.slice(0, 12).map(item => normalise(item, type));
+  return data.results.filter(i => i.media_type !== 'person').slice(0, 18).map(item => normalise(item, type || undefined));
 }
 
 export async function fetchMedia(type, id) {
@@ -41,25 +79,53 @@ export async function fetchMedia(type, id) {
   if (type === 'book') return fetchBook(id);
   if (type === 'music') return null;
 
-  const endpoint = (type === 'film') ? 'movie' : 'tv';
-  const data = await tmdb(`/${endpoint}/${id}?append_to_response=genres`);
+  const endpoint = type === 'film' ? 'movie' : 'tv';
+  const data = await tmdb(`/${endpoint}/${id}?append_to_response=credits,videos,recommendations,watch/providers,release_dates,content_ratings&include_video_language=fr,en`);
   if (!data) return null;
+
+  const crew = data.credits?.crew || [];
+  const director = endpoint === 'movie'
+    ? crew.filter(c => c.job === 'Director').map(c => c.name)
+    : (data.created_by || []).map(c => c.name);
+  const video = (data.videos?.results || []).find(v => v.site === 'YouTube' && v.type === 'Trailer')
+             || (data.videos?.results || []).find(v => v.site === 'YouTube');
+  const fr = data['watch/providers']?.results?.FR;
+  const providers = [...(fr?.flatrate || []), ...(fr?.free || [])]
+    .filter((p, i, a) => a.findIndex(x => x.provider_id === p.provider_id) === i)
+    .map(p => ({ name: p.provider_name, logo: IMG_LOGO + p.logo_path }));
 
   return {
     title: data.title || data.name,
+    original: (data.original_title || data.original_name) !== (data.title || data.name) ? (data.original_title || data.original_name) : '',
+    tagline: data.tagline,
     year: (data.release_date || data.first_air_date || '').slice(0, 4),
     poster: data.poster_path ? IMG + data.poster_path : '',
     backdrop: data.backdrop_path ? IMG_BIG + data.backdrop_path : '',
     overview: data.overview,
-    genre: data.genres?.slice(0, 2).map(g => g.name).join(', '),
-    runtime: data.runtime ? `${data.runtime}m` : (data.episode_run_time?.[0] ? `${data.episode_run_time[0]}m/ep` : ''),
+    genres: (data.genres || []).map(g => g.name),
+    genre: (data.genres || []).slice(0, 2).map(g => g.name).join(', '),
+    runtime: data.runtime ? fmtRuntime(data.runtime)
+      : data.number_of_seasons ? `${data.number_of_seasons} saison${data.number_of_seasons > 1 ? 's' : ''}` : '',
+    score: data.vote_count >= 20 ? data.vote_average : null,
+    votes: data.vote_count,
+    director,
+    cast: (data.credits?.cast || []).slice(0, 14).map(c => ({
+      name: c.name, role: c.character, photo: c.profile_path ? IMG_FACE + c.profile_path : '',
+    })),
+    trailer: video?.key || '',
+    providers,
+    providersLink: fr?.link || '',
+    recommendations: (data.recommendations?.results || []).filter(r => r.poster_path).slice(0, 16)
+      .map(r => normalise(r, type === 'anime' ? 'anime' : type)),
   };
 }
 
+function fmtRuntime(m) { return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; }
+
 async function fetchGame(id) {
   const { RAWG_KEY } = await import('../config.js');
-  const r = await fetch(`https://api.rawg.io/api/games/${id}?key=${RAWG_KEY}`);
-  if (!r.ok) return null;
+  const r = await fetch(`https://api.rawg.io/api/games/${id}?key=${RAWG_KEY}`).catch(() => null);
+  if (!r?.ok) return null;
   const data = await r.json();
   return {
     title: data.name,
@@ -73,13 +139,13 @@ async function fetchGame(id) {
 }
 
 export async function fetchBook(id) {
-  const r = await fetch(`https://openlibrary.org/works/${id}.json`);
-  if (!r.ok) return null;
+  const r = await fetch(`https://openlibrary.org/works/${id}.json`).catch(() => null);
+  if (!r?.ok) return null;
   const data = await r.json();
   return {
     title: data.title,
     year: data.first_publish_date || '',
-    poster: data.covers?.[0] ? `https://covers.openlibrary.org/b/id/${data.covers[0]}-M.jpg` : '',
+    poster: data.covers?.[0] ? `https://covers.openlibrary.org/b/id/${data.covers[0]}-L.jpg` : '',
     backdrop: '',
     overview: typeof data.description === 'string' ? data.description : data.description?.value,
     genre: '',
@@ -88,13 +154,18 @@ export async function fetchBook(id) {
 }
 
 function normalise(item, hint) {
-  const isMovie = !!item.release_date || hint === 'film';
-  const type = hint || (isMovie ? 'film' : 'series');
+  const isMovie = item.media_type === 'movie' || (!item.media_type && !!item.title);
+  let type = hint || (isMovie ? 'film' : 'series');
+  if (type === 'anime' && isMovie) type = 'film';
   return {
     id: item.id,
     type,
     title: item.title || item.name,
     year: (item.release_date || item.first_air_date || '').slice(0, 4),
+    date: item.release_date || item.first_air_date || '',
     poster: item.poster_path ? IMG + item.poster_path : '',
+    backdrop: item.backdrop_path ? IMG_BIG + item.backdrop_path : '',
+    overview: item.overview || '',
+    score: item.vote_count >= 20 ? item.vote_average : null,
   };
 }

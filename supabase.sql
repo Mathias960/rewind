@@ -119,3 +119,11 @@ where website is not null and links = '[]'::jsonb;
 alter table public.profiles
   add column if not exists style jsonb not null default '{}'::jsonb
   check (jsonb_typeof(style) = 'object' and pg_column_size(style) < 1000);
+
+-- v7: richer journal entries (heart, spoiler flag, date watched)
+alter table public.entries
+  add column if not exists liked boolean not null default false,
+  add column if not exists spoiler boolean not null default false,
+  add column if not exists watched_on date,
+  add column if not exists updated_at timestamptz not null default now();
+alter table public.entries add constraint entries_review_len check (review is null or char_length(review) <= 4000) not valid;

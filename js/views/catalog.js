@@ -87,7 +87,7 @@ export async function renderCatalog(type = 'film') {
   if (page) {
     const items = page.hero.startsWith('games:') ? await (await import('../api/games.js')).games(page.hero.slice(6)) : await list(page.hero);
     return `
-    ${hero(items, page.kicker)}
+    ${await hero(items, page.kicker)}
     <div class="shelves">${page.rails.map(([t, src, o]) => rail(t, src, o)).join('')}</div>`;
   }
 

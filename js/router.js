@@ -4,7 +4,7 @@ import { renderLanding, hydrateLanding } from './views/landing.js';
 import { renderHome } from './views/home.js';
 import { renderProfile, bindProfile } from './views/profile.js';
 import { renderMedia, bindMediaExtras } from './views/media.js';
-import { renderSearch } from './views/search.js';
+import { renderSearch, bindSearch } from './views/search.js';
 import { renderDiary } from './views/diary.js';
 import { renderCatalog } from './views/catalog.js';
 import { renderNav, bindNav } from './views/nav.js';
@@ -79,7 +79,6 @@ async function render() {
   } else if (parts[0] === 'm' && parts[1] && parts[2]) {
     view.className = 'view view-bleed';
     view.innerHTML = await renderMedia(parts[1], parts[2]);
-    bindMedia(view);
     bindMediaExtras(view);
     bindUI(view);
   } else if (path.split('?')[0] === '/search') {
@@ -148,91 +147,6 @@ function bindLanding(view) {
   });
 }
 
-function bindMedia(view) {
-  // Star rating — was in a dead <script> tag, now works
-  view.querySelectorAll('.star-btn').forEach(btn => {
-    btn.onclick = () => {
-      const v = +btn.dataset.v;
-      view.querySelector('#ratingInput').value = v;
-      view.querySelectorAll('.star-btn').forEach(b => b.classList.toggle('on', +b.dataset.v <= v));
-    };
-  });
-
-  view.querySelector('#logForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const { currentUser } = await import('./auth.js');
-    if (!currentUser) return;
-    const data = Object.fromEntries(new FormData(e.target));
-    const btn = e.target.querySelector('button[type=submit]');
-    btn.disabled = true;
-    const { error } = await window.supabase.from('entries').upsert({
-      user_id: currentUser.id,
-      media_type: data.media_type,
-      media_id: data.media_id,
-      media_title: data.media_title,
-      media_poster: data.media_poster,
-      status: data.status || null,
-      rating: data.rating ? parseFloat(data.rating) : null,
-      review: data.review || null,
-    }, { onConflict: 'user_id,media_type,media_id' });
-    if (error) {
-      btn.disabled = false;
-      btn.textContent = 'Enregistrer';
-      return showFormError(view, '#logMsg', error.code === '23503' ? 'Ton profil est introuvable. Déconnecte-toi puis reconnecte-toi.' : error.message);
-    }
-    showFormError(view, '#logMsg', '');
-    btn.textContent = 'Enregistré';
-    setTimeout(() => { btn.disabled = false; btn.textContent = 'Enregistrer'; }, 1500);
-  });
-}
-
-function bindSearch(view) {
-  const input = view.querySelector('#searchInput');
-  const results = view.querySelector('#searchResults');
-  const typeHidden = view.querySelector('#searchTypeFilter');
-
-  function skeleton(n = 12) {
-    return Array.from({ length: n }, () => '<div class="card card-skel"><div class="card-poster"></div></div>').join('');
-  }
-
-  function showCards(items) {
-    results.innerHTML = items.length ? items.map(item => card(item)).join('') : '<p class="search-status">Aucun résultat. Vérifie l’orthographe ou change de catégorie.</p>';
-  }
-
-  async function loadTrending(type) {
-    results.innerHTML = skeleton(16);
-    const { catalog } = await import('./api/index.js');
-    const items = await catalog(type);
-    if (!input.value.trim()) showCards(items);
-  }
-
-
-  view.querySelectorAll('[data-search-type-btn]').forEach(btn => {
-    btn.onclick = () => {
-      view.querySelectorAll('[data-search-type-btn]').forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-pressed', b === btn); });
-      const t = btn.dataset.searchTypeBtn;
-      if (typeHidden) typeHidden.value = t;
-      if (!input.value.trim()) loadTrending(t);
-      else input.dispatchEvent(new Event('input'));
-    };
-  });
-
-  let timer;
-  input?.addEventListener('input', () => {
-    clearTimeout(timer);
-    const q = input.value.trim();
-    if (q.length < 2) { loadTrending(typeHidden?.value || ''); return; }
-    timer = setTimeout(async () => {
-      results.innerHTML = skeleton(12);
-      const { search } = await import('./api/index.js');
-      const items = await search(q, typeHidden?.value || '');
-      showCards(items);
-    }, 300);
-  });
-
-  if (input.value.trim().length >= 2) input.dispatchEvent(new Event('input'));
-  else loadTrending(typeHidden?.value || '');
-}
 
 function bindDiary(view) {
   view.querySelectorAll('.diary-delete').forEach(btn => {

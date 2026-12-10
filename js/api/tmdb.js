@@ -7,6 +7,21 @@ const IMG_FACE = 'https://image.tmdb.org/t/p/h632';
 const IMG_LOGO = 'https://image.tmdb.org/t/p/w500';
 const LANG = 'language=fr-FR&region=FR';
 
+// TMDB's default backdrop is sometimes a small, upscaled frame: pick the sharpest one,
+// textless first, then best voted. Below 1280px wide nothing is good enough for a hero.
+function sharpest(list = []) {
+  const big = list.filter(b => b.width >= 1920);
+  const pool = big.length ? big : list.filter(b => b.width >= 1280);
+  const best = pool.sort((a, b) => (!!a.iso_639_1 - !!b.iso_639_1) || (b.vote_average - a.vote_average) || (b.width - a.width))[0];
+  return best ? IMG_BIG + best.file_path : '';
+}
+// null: not a TMDB title (keep its own artwork); '': too blurry for a hero
+export async function bestBackdrop(type, id) {
+  if (!['film', 'series', 'anime'].includes(type)) return null;
+  const d = await tmdb(`/${type === 'film' ? 'movie' : 'tv'}/${id}/images?include_image_language=null,fr,en`);
+  return sharpest(d?.backdrops);
+}
+
 export function hasKey() { return TMDB_KEY && !TMDB_KEY.startsWith('YOUR'); }
 
 // ponytail: in-memory cache per page load, enough to make back/forward instant
@@ -92,7 +107,7 @@ export async function fetchMedia(type, id) {
   if (type === 'music') return null;
 
   const endpoint = type === 'film' ? 'movie' : 'tv';
-  const data = await tmdb(`/${endpoint}/${id}?append_to_response=credits,videos,recommendations,watch/providers,release_dates,content_ratings&include_video_language=fr,en`);
+  const data = await tmdb(`/${endpoint}/${id}?append_to_response=credits,videos,recommendations,watch/providers,release_dates,content_ratings,images&include_video_language=fr,en&include_image_language=null,fr,en`);
   if (!data) return null;
 
   const crew = data.credits?.crew || [];
@@ -112,7 +127,7 @@ export async function fetchMedia(type, id) {
     tagline: data.tagline,
     year: (data.release_date || data.first_air_date || '').slice(0, 4),
     poster: data.poster_path ? IMG + data.poster_path : '',
-    backdrop: data.backdrop_path ? IMG_BIG + data.backdrop_path : '',
+    backdrop: sharpest(data.images?.backdrops) || (data.backdrop_path ? IMG_BIG + data.backdrop_path : ''),
     overview: data.overview,
     genres: (data.genres || []).map(g => g.name),
     genre: (data.genres || []).slice(0, 2).map(g => g.name).join(', '),
@@ -180,5 +195,34 @@ function normalise(item, hint) {
     backdrop: item.backdrop_path ? IMG_BIG + item.backdrop_path : '',
     overview: item.overview || '',
     score: item.vote_count >= 20 ? item.vote_average : null,
+  };
+}
+
+/* ── Advanced search: TMDB discover with filters ─────────────── */
+export async function genreList(kind) {
+  const d = await tmdb(`/genre/${kind === 'film' ? 'movie' : 'tv'}/list`);
+  return (d?.genres || []).filter(g => !(kind === 'anime' && g.id === 16)).map(g => [g.id, g.name]);
+}
+
+const DECADES = { d2020: [2020, 2029], d2010: [2010, 2019], d2000: [2000, 2009], d1990: [1990, 1999], d1980: [1980, 1989], old: [1900, 1979] };
+export async function discover(kind, { genre = '', decade = '', min = '', sort = 'pop', country = '', page = 1 } = {}) {
+  const movie = kind === 'film';
+  const dateKey = movie ? 'primary_release_date' : 'first_air_date';
+  const p = new URLSearchParams({ page, include_adult: 'false' });
+  const genres = [kind === 'anime' ? 16 : '', genre].filter(Boolean).join(',');
+  if (genres) p.set('with_genres', genres);
+  if (kind === 'anime') p.set('with_original_language', 'ja');
+  if (country) p.set('with_origin_country', country);
+  const [from, to] = DECADES[decade] || [];
+  if (from) { p.set(`${dateKey}.gte`, `${from}-01-01`); p.set(`${dateKey}.lte`, `${to}-12-31`); }
+  if (min) p.set('vote_average.gte', min);
+  p.set('vote_count.gte', min || sort === 'top' ? '200' : '20');
+  p.set('sort_by', { pop: 'popularity.desc', top: 'vote_average.desc', new: `${dateKey}.desc`, old: `${dateKey}.asc` }[sort] || 'popularity.desc');
+  if (sort === 'new' && !to) p.set(`${dateKey}.lte`, new Date().toISOString().slice(0, 10));
+  const d = await tmdb(`/discover/${movie ? 'movie' : 'tv'}?${p}`);
+  return {
+    items: (d?.results || []).map(i => normalise(i, kind)).filter(i => i.poster),
+    total: d?.total_results || 0,
+    pages: Math.min(d?.total_pages || 0, 500),
   };
 }

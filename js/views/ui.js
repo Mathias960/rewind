@@ -108,14 +108,19 @@ function bindArrows(sec) {
 }
 
 /* ── Hero: rotating backdrops with a picker list ─────────────────── */
-export function hero(items, kicker) {
-  const slides = items.filter(i => i.backdrop).slice(0, 5);
+export async function hero(items, kicker) {
+  const { bestBackdrop } = await import('../api/tmdb.js');
+  const picked = await Promise.all(items.filter(i => i.backdrop).slice(0, 10).map(async (i) => {
+    const b = await bestBackdrop(i.type, i.id);
+    return b === null ? i : b ? { ...i, backdrop: b } : null;
+  }));
+  const slides = picked.filter(Boolean).slice(0, 6);
   if (!slides.length) return '';
   return `
   <section class="hero" aria-roledescription="carrousel">
     ${slides.map((s, i) => `
     <article class="hero-slide${i === 0 ? ' on' : ''}" data-i="${i}" ${i ? 'aria-hidden="true"' : ''}>
-      <img class="hero-img" src="${esc(s.backdrop)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
+      <img class="hero-img" src="${esc(s.backdrop)}" alt="" ${i ? 'fetchpriority="low"' : 'fetchpriority="high"'} decoding="async">
       <div class="hero-copy">
         <p class="hero-kicker"><span class="dot" aria-hidden="true"></span>${esc(kicker)}</p>
         <h1 class="hero-title">${esc(s.title)}<span class="hero-alt">${esc([typeLabel(s.type), s.year].filter(Boolean).join(', '))}</span></h1>
@@ -124,20 +129,23 @@ export function hero(items, kicker) {
         <a class="btn-light" href="#/m/${esc(s.type)}/${esc(String(s.id))}" ${i ? 'tabindex="-1"' : ''}>Voir la fiche<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
     </article>`).join('')}
-    <ol class="hero-picker">
+    <div class="hero-next" role="group" aria-label="Choisir un titre">
       ${slides.map((s, i) => `
-      <li><button type="button" class="hero-pick${i === 0 ? ' on' : ''}" data-i="${i}" aria-label="${esc(s.title)}">
-        <img src="${esc(hq(s.poster, 'w500'))}" alt="" loading="lazy">
-        <i class="hero-progress" aria-hidden="true"></i>
-      </button></li>`).join('')}
-    </ol>
+      <button type="button" class="hn${i === 0 ? ' on' : ''}" data-i="${i}" aria-label="${esc(s.title)}">
+        <span class="hn-img"><img src="${esc(hq(s.backdrop, 'w780'))}" alt="" decoding="async"></span>
+        <span class="hn-t">${esc(s.title)}</span>
+        <i class="hn-bar" aria-hidden="true"><i></i></i>
+      </button>`).join('')}
+    </div>
   </section>`;
 }
 
+// Autoplay is driven by the active progress bar: when its animation ends, the next slide
+// shows. Hover pauses the animation, so it resumes where it stopped instead of restarting.
 function bindHero(el) {
   const slides = [...el.querySelectorAll('.hero-slide')];
-  const picks = [...el.querySelectorAll('.hero-pick')];
-  let cur = 0, timer;
+  const picks = [...el.querySelectorAll('.hn')];
+  let cur = 0;
   const show = (n) => {
     cur = (n + slides.length) % slides.length;
     slides.forEach((s, i) => {
@@ -147,13 +155,10 @@ function bindHero(el) {
     });
     picks.forEach((p, i) => { p.classList.remove('on'); if (i === cur) { void p.offsetWidth; p.classList.add('on'); } });
   };
-  const auto = () => {
-    clearInterval(timer);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    timer = setInterval(() => { if (!document.body.contains(el)) return clearInterval(timer); show(cur + 1); }, 8000);
-  };
-  picks.forEach((p, i) => p.onclick = () => { show(i); auto(); });
-  el.addEventListener('mouseenter', () => { clearInterval(timer); el.classList.add('paused'); });
-  el.addEventListener('mouseleave', () => { el.classList.remove('paused'); show(cur); auto(); });
-  auto();
+  picks.forEach((p, i) => {
+    p.onclick = () => show(i);
+    p.querySelector('.hn-bar i').addEventListener('animationend', () => { if (i === cur && document.body.contains(el)) show(cur + 1); });
+  });
+  el.addEventListener('mouseenter', () => el.classList.add('paused'));
+  el.addEventListener('mouseleave', () => el.classList.remove('paused'));
 }

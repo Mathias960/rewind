@@ -1,5 +1,5 @@
 import { list } from '../api/tmdb.js';
-import { esc } from '../utils.js';
+import { esc, hq } from '../utils.js';
 import { hero, rail } from './ui.js';
 
 export async function renderHome() {
@@ -42,7 +42,7 @@ function activity(entries) {
       ${entries.map(e => `
       <li class="activity-item">
         <a href="#/m/${esc(e.media_type)}/${esc(e.media_id)}" class="activity-poster">
-          ${e.media_poster ? `<img src="${esc(e.media_poster)}" alt="" loading="lazy">` : ''}
+          ${e.media_poster ? `<img src="${esc(hq(e.media_poster, 'w185'))}" alt="" loading="lazy">` : ''}
         </a>
         <div>
           <p><a class="activity-user" href="#/u/${esc(e.profiles?.username || '')}">@${esc(e.profiles?.username || '?')}</a>

@@ -1,4 +1,4 @@
-import { esc } from '../utils.js';
+import { esc, hq } from '../utils.js';
 import { list, awardWinners } from '../api/tmdb.js';
 import { catalog } from '../api/index.js';
 
@@ -19,7 +19,7 @@ export function card(item, { rank, showDate } = {}) {
   <a href="${href}" class="card${rank ? ' card-ranked' : ''}">
     ${rank ? `<span class="rank" aria-hidden="true">${rank}</span>` : ''}
     <div class="card-poster">
-      ${item.poster ? `<img src="${esc(item.poster)}" alt="" loading="lazy">` : `<div class="no-poster"></div>`}
+      ${item.poster ? `<img src="${esc(hq(item.poster))}" alt="" loading="lazy" decoding="async">` : `<div class="no-poster"></div>`}
       ${scoreBadge(item.score)}
     </div>
     <div class="card-text">
@@ -101,20 +101,17 @@ export function hero(items, kicker) {
     <article class="hero-slide${i === 0 ? ' on' : ''}" data-i="${i}" ${i ? 'aria-hidden="true"' : ''}>
       <img class="hero-img" src="${esc(s.backdrop)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
       <div class="hero-copy">
-        <p class="hero-kicker">${esc(kicker)}</p>
-        <h1 class="hero-title">${esc(s.title)}</h1>
-        <p class="hero-meta">
-          ${scoreBadge(s.score)}
-          <span>${esc([typeLabel(s.type), s.year].filter(Boolean).join(', '))}</span>
-        </p>
+        <p class="hero-kicker"><span class="dot" aria-hidden="true"></span>${esc(kicker)}</p>
+        <h1 class="hero-title">${esc(s.title)}<span class="hero-alt">${esc([typeLabel(s.type), s.year].filter(Boolean).join(', '))}</span></h1>
+        ${s.score ? `<p class="hero-meta">${scoreBadge(s.score)}<span>sur TMDB</span></p>` : ''}
         ${s.overview ? `<p class="hero-overview">${esc(s.overview)}</p>` : ''}
-        <a class="btn-amber" href="#/m/${esc(s.type)}/${esc(String(s.id))}" ${i ? 'tabindex="-1"' : ''}>Voir la fiche</a>
+        <a class="btn-main" href="#/m/${esc(s.type)}/${esc(String(s.id))}" ${i ? 'tabindex="-1"' : ''}>Voir la fiche</a>
       </div>
     </article>`).join('')}
     <ol class="hero-picker">
       ${slides.map((s, i) => `
       <li><button type="button" class="hero-pick${i === 0 ? ' on' : ''}" data-i="${i}" aria-label="${esc(s.title)}">
-        <img src="${esc(s.poster)}" alt="" loading="lazy">
+        <img src="${esc(hq(s.poster, 'w185'))}" alt="" loading="lazy">
         <span>${esc(s.title)}</span>
       </button></li>`).join('')}
     </ol>

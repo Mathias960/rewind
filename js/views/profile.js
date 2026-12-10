@@ -1,5 +1,5 @@
 import { currentUser } from '../auth.js';
-import { esc } from '../utils.js';
+import { esc, hq } from '../utils.js';
 
 export async function renderProfile(username) {
   const { data: profile } = await window.supabase
@@ -8,7 +8,7 @@ export async function renderProfile(username) {
     .eq('username', username)
     .single();
 
-  if (!profile) return `<div class="error-wrap"><h1>Utilisateur introuvable</h1><a class="btn-amber" href="#/home">Retour à l’accueil</a></div>`;
+  if (!profile) return `<div class="error-wrap"><h1>Utilisateur introuvable</h1><a class="btn-main" href="#/home">Retour à l’accueil</a></div>`;
 
   const { data: entries, count } = await window.supabase
     .from('entries')
@@ -42,7 +42,7 @@ export async function renderProfile(username) {
             <label>Bio
               <textarea name="bio" rows="3" maxlength="300">${esc(profile.bio || '')}</textarea>
             </label>
-            <button type="submit" class="btn-amber">Enregistrer</button>
+            <button type="submit" class="btn-main">Enregistrer</button>
             <div class="form-msg" id="profileMsg"></div>
           </form>
         </details>` : ''}
@@ -63,7 +63,7 @@ export async function renderProfile(username) {
       <div class="poster-grid">
         ${recentPosters.map(e => `
           <a href="#/m/${esc(e.media_type)}/${esc(e.media_id)}" class="poster-card" title="${esc(e.media_title)}">
-            <img src="${esc(e.media_poster)}" alt="${esc(e.media_title)}" loading="lazy">
+            <img src="${esc(hq(e.media_poster))}" alt="${esc(e.media_title)}" loading="lazy">
             ${e.rating ? `<div class="poster-rating">${'★'.repeat(Math.round(e.rating))}</div>` : ''}
           </a>`).join('')}
       </div>

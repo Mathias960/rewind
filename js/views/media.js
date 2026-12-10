@@ -1,6 +1,6 @@
 import { currentUser } from '../auth.js';
 import { fetchMedia } from '../api/index.js';
-import { esc } from '../utils.js';
+import { esc, hq } from '../utils.js';
 import { rail, scoreTier, typeLabel } from './ui.js';
 
 const STATUS_OPTIONS = {
@@ -21,7 +21,7 @@ export async function renderMedia(type, id) {
     window.supabase.from('entries').select('rating, review, profiles(username)')
       .eq('media_type', type).eq('media_id', id).not('rating', 'is', null).limit(20),
   ]);
-  if (!media) return `<div class="error-wrap"><h1>Fiche introuvable</h1><p class="muted">Ce titre n’existe plus ou la source ne répond pas.</p><a class="btn-amber" href="#/home">Retour à l’accueil</a></div>`;
+  if (!media) return `<div class="error-wrap"><h1>Fiche introuvable</h1><p class="muted">Ce titre n’existe plus ou la source ne répond pas.</p><a class="btn-main" href="#/home">Retour à l’accueil</a></div>`;
 
   const opts = STATUS_OPTIONS[type] || STATUS_OPTIONS.film;
   const facts = [media.year, ...(media.genres || (media.genre ? [media.genre] : [])).slice(0, 3), media.runtime].filter(Boolean);
@@ -32,11 +32,10 @@ export async function renderMedia(type, id) {
     <header class="m-hero">
       ${media.backdrop ? `<img class="m-backdrop" src="${esc(media.backdrop)}" alt="" fetchpriority="high">` : ''}
       <div class="m-hero-inner">
-        ${media.poster ? `<img class="m-poster" src="${esc(media.poster)}" alt="Affiche de ${esc(media.title)}">` : '<div class="m-poster m-poster-empty"></div>'}
+        ${media.poster ? `<img class="m-poster" src="${esc(hq(media.poster, 'w780'))}" alt="Affiche de ${esc(media.title)}">` : '<div class="m-poster m-poster-empty"></div>'}
         <div class="m-head">
           <p class="m-type">${esc(typeLabel(type))}</p>
-          <h1 class="m-title">${esc(media.title)}</h1>
-          ${media.original ? `<p class="m-original">${esc(media.original)}</p>` : ''}
+          <h1 class="m-title">${esc(media.title)}${media.original ? `<span class="m-original">${esc(media.original)}</span>` : ''}</h1>
           <p class="m-facts">${facts.map(f => `<span>${esc(f)}</span>`).join('')}</p>
           <div class="m-actions">
             ${media.score ? `
@@ -44,7 +43,7 @@ export async function renderMedia(type, id) {
               <b>${media.score.toFixed(1)}</b>
             </div>
             <p class="ring-label">Note TMDB<br><span>${media.votes.toLocaleString('fr-FR')} votes</span></p>` : ''}
-            ${media.trailer ? `<button type="button" class="btn-amber" id="trailerBtn" data-key="${esc(media.trailer)}">
+            ${media.trailer ? `<button type="button" class="btn-main" id="trailerBtn" data-key="${esc(media.trailer)}">
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>
               Bande-annonce</button>` : ''}
             <button type="button" class="btn-ghost" id="rateBtn">${entry ? 'Modifier ma note' : 'Noter'}</button>
@@ -123,7 +122,7 @@ export async function renderMedia(type, id) {
             <textarea name="review" rows="4" placeholder="Qu’en as-tu pensé ?">${esc(entry?.review || '')}</textarea>
           </label>
 
-          <button type="submit" class="btn-amber btn-block">Enregistrer</button>
+          <button type="submit" class="btn-main btn-block">Enregistrer</button>
           <div class="form-msg" id="logMsg" role="status"></div>
         </form>
       </aside>

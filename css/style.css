@@ -648,8 +648,8 @@ body:not(.landing) #app { padding-top: var(--nav-h); }
 .rail-btn:disabled { opacity: .3; cursor: default; }
 .rail-track {
   display: grid; grid-auto-flow: column; grid-auto-columns: clamp(140px, 13vw, 190px); gap: 16px;
-  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter);
-  margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter) 12px;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter);
+  margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) 24px;
   scrollbar-width: none;
 }
 .rail-track::-webkit-scrollbar { display: none; }

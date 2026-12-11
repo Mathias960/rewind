@@ -147,7 +147,7 @@ function hero(ctx, s) {
   const counts = [
     [s.total, s.total > 1 ? 'titres' : 'titre'],
     [s.reviews, 'avis'],
-    s.avg ? [s.avg.toLocaleString('fr-FR', { maximumFractionDigits: 1 }), 'de moyenne'] : null,
+    s.avg ? [s.avg.toLocaleString('fr-FR', { maximumFractionDigits: 1 }), 'moyenne'] : null,
     d.views && p.views != null ? [(+p.views).toLocaleString('fr-FR'), +p.views > 1 ? 'vues' : 'vue', true] : null,
   ].filter(Boolean);
   return `

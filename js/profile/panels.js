@@ -7,7 +7,7 @@ import {
   SCENES, FRAMES, SHAPES, FONTS, NAME_FX, PARTICLES, BG_MODES, BANNER_MODES, WIDGET_STYLES, DECO_SPOTS,
   COLOR_KEYS, KINDS, WIDGETS, THEMES, SIZES, PALETTES, makeWidget, favTitle, applyTheme, derive, hexToHsl, hslToHex,
 } from './design.js';
-import { avatarHtml, badges, BADGE_ICON } from './render.js';
+import { avatarHtml, badges, badgeHtml, TIERS } from './render.js';
 import { checkFile, resized, upload } from './store.js';
 import { cropImage } from './crop.js';
 
@@ -181,9 +181,9 @@ export const RENDER = {
     <div class="pe-quick">${['👑', '🎧', '🌸', '🔥', '⭐', '🦋', '🎬', '🍿', '🎮', '📚', '💀', '🌙'].map(e => `<button type="button" data-set="design.avatar.deco" data-v="${e}">${e}</button>`).join('')}</div>
     ${S.design.avatar.deco ? seg(S, 'design.avatar.decoSpot', DECO_SPOTS, 'Position') : ''}
     ${h('Badges visibles', 'gagnés avec ton journal')}
-    ${earned.length ? `<div class="pe-badges">${earned.map(([k, l, why]) => `
+    ${earned.length ? `<div class="pe-badges">${earned.map((b) => { const [k, l, why] = b; return `
       <label class="pe-toggle"><input type="checkbox" data-badge="${k}"${S.design.badges.hidden.includes(k) ? '' : ' checked'}><i class="pe-sw" aria-hidden="true"></i>
-        <span><b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BADGE_ICON[k]}</svg>${esc(l)}</b><small>${esc(why)}</small></span></label>`).join('')}</div>`
+        <span><b><ul class="pp-badges" style="margin:0">${badgeHtml(b)}</ul>${esc(l)}<em>${TIERS[b[3]]}</em></b><small>${esc(why)}</small></span></label>`; }).join('')}</div>`
       : '<p class="pe-empty">Tu n’as pas encore de badge. Note ton premier titre pour gagner « Premier pas ».</p>'}`;
   },
 

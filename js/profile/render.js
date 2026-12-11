@@ -34,30 +34,49 @@ export function linkInfo(u) {
 }
 
 /* ── Badges, earned from the journal ──────────────────────────── */
+// [key, label, why, tier, colour]; tier drives the effects (common < rare < epic < legendary)
+export const TIERS = { common: 'Commun', rare: 'Rare', epic: 'Épique', legendary: 'Légendaire' };
+const TIER_RANK = { legendary: 0, epic: 1, rare: 2, common: 3 };
 export function badges(p, list) {
   const n = (t) => list.filter(e => e.media_type === t).length;
   const out = [];
-  if (new Date(p.created_at) < new Date('2027-01-01')) out.push(['early', 'Pionnier', 'Inscrit avant 2027']);
-  if (list.length >= 1) out.push(['first', 'Premier pas', 'A noté son premier titre']);
-  if (list.filter(e => e.review).length >= 10) out.push(['critic', 'Critique', '10 avis écrits']);
-  if (n('film') >= 50) out.push(['cinephile', 'Cinéphile', '50 films notés']);
-  if (n('series') >= 20) out.push(['binge', 'Binge-watcher', '20 séries notées']);
-  if (n('anime') >= 20) out.push(['otaku', 'Otaku', '20 anime notés']);
-  if (n('book') >= 10) out.push(['reader', 'Rat de bibliothèque', '10 livres notés']);
-  if (list.filter(e => e.liked).length >= 10) out.push(['heart', 'Grand cœur', '10 coups de cœur']);
-  return out;
+  const add = (ok, ...b) => ok && out.push(b);
+  add(new Date(p.created_at) < new Date('2027-01-01'), 'early', 'Pionnier', 'Inscrit avant 2027', 'legendary', '#ffb627');
+  add(list.length >= 100, 'century', 'Centurion', '100 titres au journal', 'legendary', '#ff5e3a');
+  add(n('film') >= 50, 'cinephile', 'Cinéphile', '50 films notés', 'epic', '#e8173c');
+  add(n('series') >= 20, 'binge', 'Binge-watcher', '20 séries notées', 'epic', '#a855f7');
+  add(n('anime') >= 20, 'otaku', 'Otaku', '20 anime notés', 'epic', '#f472b6');
+  add(n('book') >= 10, 'reader', 'Rat de bibliothèque', '10 livres notés', 'epic', '#22c55e');
+  add(stats(list).streak >= 7, 'marathon', 'Marathonien', '7 jours d’affilée au journal', 'epic', '#fb923c');
+  add(list.filter(e => e.review).length >= 10, 'critic', 'Critique', '10 avis écrits', 'rare', '#38bdf8');
+  add(list.filter(e => e.liked).length >= 10, 'heart', 'Grand cœur', '10 coups de cœur', 'rare', '#ff4d6d');
+  add(n('game') >= 10, 'gamer', 'Manette d’or', '10 jeux notés', 'rare', '#84cc16');
+  add(n('music') >= 10, 'music', 'Mélomane', '10 albums notés', 'rare', '#f59e0b');
+  add(new Set(list.map(e => e.media_type)).size >= 4, 'explorer', 'Touche-à-tout', '4 types de médias au journal', 'rare', '#14b8a6');
+  add(list.length >= 1, 'first', 'Premier pas', 'A noté son premier titre', 'common', '#94a3b8');
+  return out.sort((a, b) => TIER_RANK[a[3]] - TIER_RANK[b[3]]);
 }
 export const BADGE_ICON = {
   early: '<path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/>',
+  century: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/><path d="M5 19h14"/>',
   first: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
-  critic: '<path d="M4 5h16v11H8l-4 4z"/>',
+  critic: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
   cinephile: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/>',
-  binge: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>',
+  binge: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M10 9l4 2-4 2z"/>',
   otaku: '<path d="M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z"/>',
   reader: '<path d="M4 5h7v15H4zM13 5h7v15h-7z"/>',
   heart: '<path d="M12 20.5s-8-4.6-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.1c0 5.8-8 10.4-8 10.4z"/>',
+  marathon: '<path d="M12 22c4 0 7-3 7-7 0-5-5-7-4-12-3 2-6 5-6 9-1-1-2-2-2-4-2 2-2 4-2 7 0 4 3 7 7 7z"/>',
+  gamer: '<path d="M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 13H9l-1.6 1.8A3 3 0 0 1 2 13v-1a4 4 0 0 1 4-4z"/><path d="M7 10v3M5.5 11.5h3M16 11h.01M18 12h.01"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  explorer: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
 };
 const badgeSvg = (k, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BADGE_ICON[k]}</svg>`;
+export const badgeHtml = ([k, label, why, tier, c], n = 0) => `
+  <li class="pp-badge pb-${tier}" tabindex="0" aria-label="${esc(label)}, ${TIERS[tier]} : ${esc(why)}" style="--c:${c};--n:${n}">
+    <span class="pb-gem"><span class="pb-ring"></span><span class="pb-face">${badgeSvg(k, 18)}</span></span>
+    <span class="tip"><span class="tip-gem pb-gem"><span class="pb-ring"></span><span class="pb-face">${badgeSvg(k, 26)}</span></span><span><b>${esc(label)}</b><em>${TIERS[tier]}</em><small>${esc(why)}</small></span></span>
+  </li>`;
 
 /* ── Stats from the journal ──────────────────────────────────── */
 /* ── Stats from the journal ──────────────────────────────────── */
@@ -281,8 +300,7 @@ function cardHtml(ctx, bs) {
       <h1 class="pp-name font-${d.name.font} nfx-${d.name.effect}" data-text="${esc(name)}">${esc(name)}</h1>
       <p class="pp-handle"><span>@${esc(p.username)}</span>${p.pronouns ? `<span>${esc(p.pronouns)}</span>` : ''}</p>
       ${d.tagline ? `<p class="pp-tagline" data-text="${esc(d.tagline)}">${esc(d.tagline)}</p>` : ''}
-      ${bs.length ? `<ul class="pp-badges">${bs.map(([k, label, why], n) => `
-        <li class="pp-badge pb-${k}" tabindex="0" aria-label="${esc(label)} : ${esc(why)}" style="--n:${n}">${badgeSvg(k)}<span class="tip"><b>${esc(label)}</b>${esc(why)}</span></li>`).join('')}</ul>` : ''}
+      ${bs.length ? `<ul class="pp-badges">${bs.map(badgeHtml).join('')}</ul>` : ''}
       ${!on('about') && p.bio ? `<div class="pp-card-sec"><h3>À propos de moi</h3><p class="pp-bio">${esc(p.bio)}</p></div>` : ''}
       <dl class="pp-mini">
         <div><dt>Titres</dt><dd data-to="${s.total}">${s.total}</dd></div>

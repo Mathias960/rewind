@@ -1323,7 +1323,8 @@ body.landing .view { padding: 0; }
 @keyframes nameIn { from { opacity: 0; letter-spacing: .1em; filter: blur(10px); } }
 
 /* ── identity card ── */
-.pp-card { position: sticky; top: var(--pp-top); overflow: hidden; }
+.pp-card { position: sticky; top: var(--pp-top); z-index: 2; }
+.pp-banner { border-radius: var(--pp-radius) var(--pp-radius) 0 0; }
 .pp-banner { position: relative; height: 128px; overflow: hidden; container-type: inline-size; background: #0d0d0a; }
 .pp-bh-sm { height: 96px; } .pp-bh-lg { height: 176px; }
 .pp-banner > .scene, .pp-banner > i { position: absolute; inset: 0; }
@@ -1360,12 +1361,50 @@ body.landing .view { padding: 0; }
 .pp-tagline { font-size: 15px; line-height: 1.5; color: color-mix(in srgb, var(--pp-text) 90%, transparent); min-height: 1.5em; }
 .pp-tagline.is-typing::after { content: ''; display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -2px; background: var(--pp-accent); animation: caret .8s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
-.pp-badges { list-style: none; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-.pp-badge { position: relative; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; color: var(--pp-accent); background: color-mix(in srgb, var(--pp-accent) 13%, transparent); border: 1px solid color-mix(in srgb, var(--pp-accent) 30%, transparent); cursor: help; transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s; }
-.pp-badge:hover, .pp-badge:focus-visible { transform: translateY(-3px) scale(1.12); box-shadow: 0 0 22px color-mix(in srgb, var(--pp-accent) 55%, transparent); outline: none; }
-.pp-badge .tip { position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 4px; width: max-content; max-width: 220px; padding: 8px 11px; border-radius: 9px; background: #0e0e0b; border: 1px solid var(--line-hi); color: var(--muted); font-size: 12px; text-align: left; opacity: 0; pointer-events: none; transition: .18s; z-index: 5; }
-.pp-badge .tip b { display: block; color: var(--ink); }
+.pp-badges { list-style: none; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+/* gem: hexagonal ring + faceted face, tier sets the ring and the effects */
+.pp-badge { --hex: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); --ring: linear-gradient(160deg, #f1f5f9, #64748b 50%, #e2e8f0); --glow: 0; position: relative; cursor: help; outline: none; perspective: 400px; }
+.pb-rare { --ring: linear-gradient(160deg, #bfe3ff, #2f7fff 45%, #0b3a8c 75%, #9ad0ff); --glow: .45; }
+.pb-epic { --ring: conic-gradient(from var(--ang), #ff6ad5, #8b5cf6, #22d3ee, #8b5cf6, #ff6ad5); --glow: .65; }
+.pb-legendary { --ring: conic-gradient(from var(--ang), #fff4c2, #ffb627, #b8650a, #ffd76a, #fff, #ffb627, #fff4c2); --glow: .9; }
+.pb-gem { position: relative; display: grid; place-items: center; width: 40px; height: 44px; transform-style: preserve-3d; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45)) drop-shadow(0 0 calc(var(--glow) * 12px) color-mix(in srgb, var(--c) calc(var(--glow) * 100%), transparent)); transition: transform .7s cubic-bezier(.34,1.4,.64,1), filter .3s; }
+.pb-ring, .pb-face { position: absolute; clip-path: var(--hex); }
+.pb-ring { inset: 0; background: var(--ring); }
+.pb-epic .pb-ring, .pb-legendary .pb-ring { animation: beam 4s linear infinite; }
+.pb-face { inset: 3px; display: grid; place-items: center; color: #fff; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 45%, #000) 100%); }
+.pb-face svg { position: relative; z-index: 2; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.55)); }
+/* facets: a glossy top and darker lower half */
+.pb-face::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,.06) 48%, rgba(0,0,0,.18) 52%, rgba(0,0,0,.3)); }
+/* periodic light sweep for rare and up */
+.pp-badge:not(.pb-common) .pb-face::after { content: ''; position: absolute; inset: -20%; z-index: 3; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.85) 50%, transparent 60%); transform: translateX(-120%); animation: pbShine 4.5s ease-in-out infinite; animation-delay: calc(var(--n) * .35s + 1s); }
+@keyframes pbShine { 0%, 70% { transform: translateX(-120%); } 90%, 100% { transform: translateX(120%); } }
+/* legendary: holographic shimmer and orbiting sparkles */
+.pb-legendary .pb-face { background: radial-gradient(120% 90% at 50% 0%, #fff3c4, var(--c) 45%, #7a3d00), linear-gradient(0deg, transparent, transparent); }
+.pb-legendary .pb-face::before { background: linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,.05) 48%, rgba(0,0,0,.15) 52%, rgba(0,0,0,.3)), conic-gradient(from var(--ang), #ff7ad966, #7cf6ff66, #fff27a66, #ff7ad966); background-blend-mode: normal, overlay; animation: beam 5s linear infinite; }
+.pb-legendary > .pb-gem::before, .pb-legendary > .pb-gem::after { content: '✦'; position: absolute; z-index: 4; color: #fff6cf; font-size: 10px; text-shadow: 0 0 6px #ffb627, 0 0 12px #ffb627; animation: pbTwinkle 2.4s ease-in-out infinite; }
+.pb-legendary > .pb-gem::before { top: -4px; right: -3px; }
+.pb-legendary > .pb-gem::after { bottom: 0; left: -4px; font-size: 7px; animation-delay: 1.2s; }
+@keyframes pbTwinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(90deg); } }
+/* hover: the gem flips like a coin */
+.pp-badge:hover > .pb-gem, .pp-badge:focus-visible > .pb-gem { transform: translateY(-4px) rotateY(360deg) scale(1.12); filter: drop-shadow(0 8px 10px rgba(0,0,0,.5)) drop-shadow(0 0 16px color-mix(in srgb, var(--c) 80%, transparent)); }
+.pp-badge:focus-visible > .pb-gem { outline: 2px solid var(--c); outline-offset: 3px; border-radius: 6px; }
+/* tooltip card */
+.pp-badge .tip { position: absolute; bottom: calc(100% + 12px); left: 50%; translate: -50% 6px; z-index: 6; display: flex; align-items: center; gap: 12px; width: max-content; max-width: 260px; padding: 12px 14px 12px 12px; border-radius: 14px; text-align: left; pointer-events: none; opacity: 0; transition: opacity .2s, translate .25s var(--ease);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, #0e0e0b), #0e0e0b 60%); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); box-shadow: 0 18px 40px rgba(0,0,0,.6), 0 0 30px color-mix(in srgb, var(--c) 20%, transparent); }
 .pp-badge:hover .tip, .pp-badge:focus-visible .tip { opacity: 1; translate: -50% 0; }
+.tip-gem { width: 50px; height: 56px; flex-shrink: 0; }
+.tip > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.pp-badge .tip b { font: 700 15px/1.2 var(--display); color: #fff; letter-spacing: -.01em; }
+.pp-badge .tip em { font-style: normal; font-size: 11.5px; font-weight: 700; color: color-mix(in srgb, var(--c) 70%, #fff); }
+.pb-legendary .tip em { background: linear-gradient(90deg, #fff4c2, #ffb627, #fff4c2); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 3s linear infinite; }
+.pp-badge .tip small { font-size: 12.5px; color: var(--muted); }
+/* editor list: the same gem, smaller */
+.pe-badges .pp-badge { cursor: default; }
+.pe-badges .pb-gem { width: 28px; height: 31px; }
+.pe-badges .pp-badge .tip { display: none; }
+.pe-badges .pe-toggle b { display: flex; align-items: center; gap: 10px; }
+.pe-badges .pe-toggle em { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); margin-left: 4px; }
 .pp-card-sec { margin-top: 8px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--pp-border) 60%, transparent); }
 .pp-card-sec h3 { font: 650 12px/1 var(--font); color: color-mix(in srgb, var(--pp-text) 60%, transparent); margin-bottom: 8px; }
 .pp-bio { font-size: 14px; line-height: 1.6; white-space: pre-line; }
@@ -1539,9 +1578,10 @@ body.landing .view { padding: 0; }
 }
 .pe-mobile .pp-layout { grid-template-columns: minmax(0, 1fr); padding: 0 0 40px; }
 .pe-mobile .pp-card { position: relative; top: 0; border-radius: 0; border-width: 0 0 1px; }
+.pe-mobile .pp-banner { border-radius: 0; }
 @media (max-width: 760px) {
   .pp-layout { padding: 0 0 60px; gap: 14px; }
-  .pp-card { border-radius: 0; border-width: 0 0 1px; }
+  .pp-card, .pp-card .pp-banner { border-radius: 0; } .pp-card { border-width: 0 0 1px; }
   .pp-grid { padding: 0 14px; }
 }
 @media (max-width: 760px) { .pp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .pw-md, .pw-lg, .pw-xl { grid-column: 1 / -1; } .pw-lg { grid-row: auto; } }

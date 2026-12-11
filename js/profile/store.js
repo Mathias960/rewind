@@ -54,8 +54,8 @@ export async function saveDraft(userId, design, identity) {
 export async function publish(userId, design, identity) {
   const id = cleanIdentity(identity);
   if (!/^[a-z0-9_]{2,24}$/.test(id.username)) return 'Le pseudo doit faire de 2 à 24 caractères : lettres minuscules, chiffres ou _.';
-  const banner = design.banner.mode === 'image' ? design.banner.image || null : null;
-  let { error } = await sb().from('profiles').update({ ...id, banner_url: banner?.includes('/storage/v1/object/public/avatars/') ? banner : null }).eq('id', userId);
+  const banner = design.hero.image || '';
+  let { error } = await sb().from('profiles').update({ ...id, banner_url: banner.includes('/storage/v1/object/public/avatars/') ? banner : null }).eq('id', userId);
   if (error) return friendly(error);
   ({ error } = await sb().from('profile_designs').upsert({ user_id: userId, kind: 'published', data: publicCopy(design), updated_at: new Date().toISOString() }));
   if (error) return friendly(error);

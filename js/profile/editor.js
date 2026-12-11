@@ -3,7 +3,7 @@
 import { esc } from '../utils.js';
 import { defaults, normalise } from './design.js';
 import { pageHtml } from './render.js';
-import { mountFx } from './fx.js';
+import { mountProfile } from './fx.js';
 import { PANELS, RENDER, bindPanel, PANEL_HINT } from './panels.js';
 import { saveDraft, publish, identityOf } from './store.js';
 
@@ -56,8 +56,7 @@ export function openEditor({ profile, list, designs, onPublished }) {
 
   /* ── state ──────────────────────────────────────────────────── */
   const identityView = (st = S) => ({ ...profile, ...st.identity, links: st.identity.links.filter(Boolean) });
-  const backdrops = (st = S) => [...new Set(st.design.widgets.flatMap(w => (w.data.items || []).map(i => i.backdrop)).filter(Boolean))].slice(0, 8);
-  const ctx = () => ({ profile, list, selected, identityView, backdrops });
+  const ctx = () => ({ profile, list, selected, identityView });
 
   function record(key) {
     const now = Date.now();
@@ -90,9 +89,9 @@ export function openEditor({ profile, list, designs, onPublished }) {
     // continuous change to several fields at once (one undo step per gesture), panel kept as is
     patch(fn, key) { record(key); fn(S.design); clean(); refresh(false); },
     replaceDesign(d) { record(''); S.design = d; refresh(true); },
-    select(id) { selected = id; if (panel !== 'widgets') panel = 'widgets'; refresh(true); },
+    select(id) { selected = id; panel = 'sections'; refresh(true); side.scrollTop = 0; },
     renderPanel: () => renderPanel(),
-    toast, busy, ask, pickEmoji,
+    toast, busy, ask,
   };
 
   /* ── drawing ───────────────────────────────────────────────── */
@@ -101,9 +100,8 @@ export function openEditor({ profile, list, designs, onPublished }) {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
       const y = $('#peStage').scrollTop;
-      const keep = frame.querySelector('.pp-canvas');
       frame.innerHTML = pageHtml({ p: identityView(), d: S.design, list, isMe: true, preview: true, selected });
-      mountFx(frame.querySelector('.pp'), S.design, { preview: true, keep });
+      mountProfile(frame.querySelector('.pf'), S.design, { preview: true });
       frame.className = `pe-frame pe-${device}`;
       $('#peStage').scrollTop = y;
     });
@@ -152,19 +150,19 @@ export function openEditor({ profile, list, designs, onPublished }) {
     api.set(el.dataset.k, read(el), { panel: true });
   });
 
-  /* ── preview clicks: widgets open their settings, links do nothing ─ */
+  /* ── preview clicks: a part of the page opens its settings, links do nothing ─ */
   frame.addEventListener('click', (e) => {
-    const w = e.target.closest('[data-wid]');
     if (e.target.closest('a')) e.preventDefault();
-    if (w) { api.select(w.dataset.wid); return; }
-    if (e.target.closest('.pp-banner')) { panel = 'banner'; refresh(true); }
-    else if (e.target.closest('.pp-av')) { panel = 'avatar'; refresh(true); }
-    else if (e.target.closest('.pp-name, .pp-handle, .pp-tagline')) { panel = 'identity'; refresh(true); }
+    if (e.target.closest('.pf-music')) { e.preventDefault(); panel = 'music'; selected = null; refresh(true); return; }
+    const sec = e.target.closest('[data-sec]');
+    if (sec) { api.select(sec.dataset.sec); return; }
+    const ed = e.target.closest('[data-edit]');
+    if (ed) { panel = ed.dataset.edit; selected = null; refresh(true); }
   });
 
   /* ── toolbar ───────────────────────────────────────────────── */
   dlg.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => {
-    panel = b.dataset.panel; if (panel !== 'widgets') selected = null;
+    panel = b.dataset.panel; selected = null;
     dlg.classList.remove('show-preview'); refresh(true); side.scrollTop = 0;
   });
   dlg.querySelectorAll('[data-device]').forEach(b => b.onclick = () => { device = b.dataset.device; drawStage(); status(); });
@@ -193,11 +191,11 @@ export function openEditor({ profile, list, designs, onPublished }) {
   async function doReset() {
     const r = await ask({
       title: 'Réinitialiser',
-      text: 'Revenir à la version publiée efface tes changements non publiés. L’apparence par défaut remet couleurs, fond, bannière et effets à zéro, sans toucher à tes textes, ton avatar ni tes widgets. Ctrl+Z annule dans les deux cas.',
+      text: 'Revenir à la version publiée efface tes changements non publiés. L’apparence par défaut remet le fond et la couleur à zéro, sans toucher au reste. Ctrl+Z annule dans les deux cas.',
       actions: [['cancel', 'Annuler'], ['look', 'Apparence par défaut'], ['pub', 'Version publiée', 'danger']],
     });
     if (r === 'pub') { record(''); S = JSON.parse(published); selected = null; refresh(true); }
-    if (r === 'look') { const d = defaults(); api.replaceDesign(normalise({ ...d, widgets: S.design.widgets, tagline: S.design.tagline, badges: S.design.badges })); }
+    if (r === 'look') { const d = defaults(); api.replaceDesign(normalise({ ...S.design, theme: d.theme, colors: d.colors, autoAccent: d.autoAccent })); }
   }
   async function close() {
     if (closing) return;
@@ -261,30 +259,6 @@ export function openEditor({ profile, list, designs, onPublished }) {
       el.querySelector('[data-v]').focus();
     });
   }
-  // Full emoji library with French search, loaded on first use
-  let picker;
-  function pickEmoji(anchor) {
-    return new Promise(async (res) => {
-      const pop = document.createElement('div');
-      pop.className = 'pe-emoji-pop emoji-pop';
-      pop.textContent = 'Chargement des emojis…';
-      const r = anchor.getBoundingClientRect();
-      Object.assign(pop.style, { top: `${Math.min(r.bottom + 8, innerHeight - 360)}px`, left: `${Math.max(8, Math.min(r.left, innerWidth - 360))}px` });
-      dlg.append(pop);
-      const done = (v) => { pop.remove(); document.removeEventListener('pointerdown', out, true); res(v); };
-      const out = (e) => { if (!pop.contains(e.target)) done(null); };
-      setTimeout(() => document.addEventListener('pointerdown', out, true));
-      if (!picker) {
-        const V = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@1.30.0';
-        const [{ Picker }, { default: fr }] = await Promise.all([import(`${V}/index.js`), import(`${V}/i18n/fr.js`)]);
-        picker = new Picker({ locale: 'fr', i18n: fr, dataSource: 'https://cdn.jsdelivr.net/npm/emoji-picker-element-data@1/fr/emojibase/data.json' });
-        picker.classList.add('dark');
-      }
-      picker.addEventListener('emoji-click', (e) => done(e.detail.unicode), { once: true });
-      pop.replaceChildren(picker);
-    });
-  }
-
   dlg.showModal();
   dlg.querySelector('[data-panel]').focus({ focusVisible: false });
   if (designs.draft && saved !== published) toast('Ton brouillon a été repris là où tu l’avais laissé.');

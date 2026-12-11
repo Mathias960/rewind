@@ -4,7 +4,7 @@
 import { esc, hq } from '../utils.js';
 import { typeLabel } from '../views/ui.js';
 import { THEMES, ACCENTS, SECTIONS, KINDS, ytId, accentFrom, hexToHsl, hslToHex } from './design.js';
-import { avatarHtml, badges, badgeHtml } from './render.js';
+import { avatarHtml, badges, badgeHtml, heroStyle } from './render.js';
 import { checkFile, resized, upload } from './store.js';
 import { cropImage } from './crop.js';
 
@@ -71,7 +71,7 @@ export const RENDER = {
   identity: (S, ctx) => `
     <div class="pe-av-card">${avatarHtml(ctx.identityView(S), 72)}
       <div><b>Ta photo</b><small>Tu pourras la recadrer avant l’envoi.</small>
-        <div class="pe-row"><button type="button" class="pp-btn pp-btn-main" data-act="avatar-upload">${S.identity.avatar_url ? 'Changer' : 'Envoyer une photo'}</button>${S.identity.avatar_url ? '<button type="button" class="pp-btn" data-act="avatar-clear">Retirer</button>' : ''}</div></div></div>
+        <div class="pe-row"><button type="button" class="pp-btn pp-btn-main" data-act="avatar-upload">${S.identity.avatar_url ? 'Changer' : 'Envoyer une photo'}</button>${S.identity.avatar_url ? '<button type="button" class="pp-btn" data-act="avatar-recrop">Recadrer</button><button type="button" class="pp-btn" data-act="avatar-clear">Retirer</button>' : ''}</div></div></div>
     ${text(S, 'identity.display_name', 'Nom affiché', 40, S.identity.username)}
     <label class="pe-field"><span class="pe-label">Pseudo <small id="userCheck"></small></span>
       <div class="pe-prefix"><span>@</span><input type="text" data-k="identity.username" maxlength="24" value="${esc(S.identity.username)}" spellcheck="false" autocomplete="off" pattern="[a-z0-9_]{2,24}"></div>
@@ -89,9 +89,10 @@ export const RENDER = {
     const hr = S.design.hero;
     const own = ownBackdrops(S.design);
     return `
-    <div class="pe-hero-now">${hr.image ? `<img src="${esc(hq(hr.image, 'w780'))}" alt="" style="object-position:50% ${hr.y}%">` : '<span>Pas d’image : un fond uni de ta couleur.</span>'}</div>
-    ${hr.image ? `${range(S, 'design.hero.y', 'Cadrage vertical', 0, 100, '%')}
-      <div class="pe-row"><button type="button" class="pp-btn" data-act="hero-clear">Retirer l’image</button></div>` : ''}
+    <div class="pe-hero-now${hr.image ? ' pe-hero-drag' : ''}"${hr.image ? ' tabindex="0" role="application" aria-label="Cadrage de la bannière : fais glisser, ou utilise les flèches"' : ''}>${hr.image ? `<img src="${esc(hq(hr.image, 'w1280'))}" alt="" draggable="false" style="${heroStyle(hr)}">` : '<span>Pas d’image : un fond uni de ta couleur.</span>'}</div>
+    ${hr.image ? `<p class="fine">Fais glisser l’image pour la cadrer. Le cadre montre la bannière telle qu’elle apparaît sur un ordinateur.</p>
+      ${range(S, 'design.hero.zoom', 'Zoom', 100, 300, '%')}
+      <div class="pe-row"><button type="button" class="pp-btn" data-act="hero-center">Recentrer</button><button type="button" class="pp-btn" data-act="hero-clear">Retirer l’image</button></div>` : ''}
     ${own.length ? grp('Depuis tes favoris', '', `<div class="pe-backs">${own.map(i => `<button type="button" class="pe-back${i.backdrop === hr.image ? ' on' : ''}" data-hero="${esc(i.backdrop)}" data-title="${esc(i.title)}" title="${esc(i.title)}"><img src="${esc(hq(i.backdrop, 'w300'))}" alt="${esc(i.title)}"></button>`).join('')}</div>`) : ''}
     ${grp('Chercher un film ou une série', '', `${search('heroQuery', 'Dune, Arcane, Your Name…')}`)}
     ${grp('Ta propre image', 'JPG, PNG ou WebP', `<div class="pe-row"><button type="button" class="pp-btn" data-act="hero-upload">Envoyer une image</button></div>`)}`;
@@ -187,6 +188,20 @@ export function bindPanel(id, el, api) {
     if (u) api.set('identity.avatar_url', u, { panel: true });
   });
   act('avatar-clear', () => api.set('identity.avatar_url', '', { panel: true }));
+  // re-crop the current photo without picking a file again
+  act('avatar-recrop', async () => {
+    try {
+      const r = await fetch(S.identity.avatar_url, { mode: 'cors' });
+      if (!r.ok) throw new Error();
+      const blob = await cropImage(await r.blob(), { aspect: 1, out: 1024, title: 'Recadrer ta photo', round: true });
+      if (!blob) return;
+      api.busy(true, 'Envoi de l’image…');
+      api.set('identity.avatar_url', await upload(api.userId, blob, 'avatar'), { panel: true });
+    } catch (e) { api.toast(e?.message || 'Cette photo ne peut pas être recadrée. Envoie-la à nouveau.', 'err'); }
+    finally { api.busy(false); }
+  });
+  if (id === 'hero') bindHeroFrame(el, api);
+  act('hero-center', () => api.mutate(d => { d.hero.x = 50; d.hero.y = 50; d.hero.zoom = 100; }));
   if (id === 'identity') bindUsername(el, api);
 
   // header image; the accent follows it when asked
@@ -240,6 +255,39 @@ export function bindPanel(id, el, api) {
     } catch { /* the title stays editable */ }
     api.mutate(d => { d.music = { yt, title: title.slice(0, 100) }; });
     api.toast(title ? `« ${title} » sera sur ton profil.` : 'Morceau ajouté. Tu peux écrire son titre.');
+  });
+}
+
+// Banner framing: drag the image inside a frame shaped like the real banner
+function bindHeroFrame(el, api) {
+  const box = el.querySelector('.pe-hero-drag');
+  if (!box) return;
+  const img = box.querySelector('img');
+  const show = () => { img.style.cssText = heroStyle(api.state.design.hero); };
+  el.querySelector('[data-k="design.hero.zoom"]')?.addEventListener('input', () => requestAnimationFrame(show)); // after the editor stores the value
+  let start = null;
+  box.addEventListener('pointerdown', (e) => {
+    const h = api.state.design.hero;
+    start = { x: e.clientX, y: e.clientY, hx: h.x, hy: h.y };
+    box.setPointerCapture(e.pointerId); box.classList.add('is-dragging');
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    // moving the image right shows more of its left side: the position goes down
+    const k = 100 / (api.state.design.hero.zoom / 100);
+    const x = Math.round(Math.min(100, Math.max(0, start.hx - (e.clientX - start.x) / box.clientWidth * k)));
+    const y = Math.round(Math.min(100, Math.max(0, start.hy - (e.clientY - start.y) / box.clientHeight * k * .5)));
+    api.patch(d => { d.hero.x = x; d.hero.y = y; }, 'hero-frame');
+    show();
+  });
+  const end = () => { start = null; box.classList.remove('is-dragging'); };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  box.addEventListener('keydown', (e) => {
+    const m = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[e.key];
+    if (!m) return;
+    e.preventDefault();
+    api.patch(d => { d.hero.x = Math.min(100, Math.max(0, d.hero.x + m[0])); d.hero.y = Math.min(100, Math.max(0, d.hero.y + m[1])); }, 'hero-frame');
+    show();
   });
 }
 

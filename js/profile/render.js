@@ -113,6 +113,9 @@ export function avatarHtml(p, size = 112) {
   return `<span class="pf-av" style="--s:${size}px">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : `<span>${esc(name[0].toUpperCase())}</span>`}</span>`;
 }
 
+// Framing of the header image: kept as numbers, the image itself is never cut
+export const heroStyle = (h) => `object-position:${h.x}% ${h.y}%;transform:scale(${h.zoom / 100});transform-origin:${h.x}% ${h.y}%`;
+
 /* ── Header ───────────────────────────────────────────────────── */
 function music(m) {
   if (!m) return '';
@@ -147,7 +150,7 @@ function hero(ctx, s) {
   return `
   <header class="pf-hero${img ? '' : ' pf-hero-plain'}">
     <div class="pf-banner" data-edit="hero" aria-hidden="true">
-      ${img ? `<img src="${esc(hq(img, 'original'))}" alt="" style="object-position:50% ${d.hero.y}%" fetchpriority="high">` : ''}
+      ${img ? `<img src="${esc(hq(img, 'original'))}" alt="" style="${heroStyle(d.hero)}" fetchpriority="high">` : ''}
       ${img && d.hero.title ? `<p class="pf-credit">${esc(d.hero.title)}</p>` : ''}
     </div>
     ${isMe && !preview ? `

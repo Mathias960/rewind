@@ -57,3 +57,16 @@ export async function fetchAlbum(id) {
     deezerUrl: a.link,
   };
 }
+
+// Tracks, for the profile music: the 30 s preview URL is signed and expires, so only the id is stored
+export async function searchTracks(q) {
+  const data = await jsonp(`/search/track?q=${encodeURIComponent(q)}&limit=10`);
+  return (data?.data || []).filter(t => t.preview).map(t => ({
+    id: String(t.id), title: t.title, artist: t.artist?.name || '', cover: t.album?.cover_medium || '',
+  }));
+}
+export async function trackPreview(id) {
+  if (!/^\d+$/.test(id)) return '';
+  const t = await jsonp(`/track/${id}?fresh=${Math.floor(Date.now() / 6e5)}`);
+  return t?.preview || '';
+}

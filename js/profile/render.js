@@ -2,7 +2,7 @@
 // Pure functions: (profile identity, design, journal entries) -> HTML string.
 import { esc, hq } from '../utils.js';
 import { typeLabel } from '../views/ui.js';
-import { cssVars, fxClasses, WIDGETS, KINDS } from './design.js';
+import { cssVars, fxClasses, WIDGETS, KINDS, stickerSvg } from './design.js';
 
 /* ── Shared bits ─────────────────────────────────────────────── */
 const STAR = '<svg viewBox="-2.5 -2.5 29 29" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
@@ -110,7 +110,7 @@ export function avatarHtml(p, d, src) {
   return `
     <div class="av pp-av frame-${a.frame} shape-${a.shape} av-${a.size}">
       <div class="av-in">${img ? `<img src="${esc(img)}" alt="">` : `<span>${esc(name[0].toUpperCase())}</span>`}</div>
-      ${a.deco ? `<span class="pp-deco pp-deco-${a.decoSpot}" aria-hidden="true">${esc(a.deco)}</span>` : ''}
+      ${a.deco ? `<span class="pp-deco pp-deco-${a.decoSpot}" aria-hidden="true">${stickerSvg(a.deco)}</span>` : ''}
     </div>`;
 }
 
@@ -307,6 +307,24 @@ function widgetHtml(w, ctx, k) {
 }
 
 /* ── Identity card (Discord-like) ──────────────────────────────── */
+const SPARKS = Array.from({ length: 7 }, (_, k) => `<i class="nsp" style="--x:${[8, 92, 30, 70, 50, 18, 84][k]}%;--y:${[10, 18, 88, 80, -8, 60, 52][k]}%;--d:${k * .45}s"></i>`).join('');
+const EYE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const playerHtml = (m) => `
+  <div class="pp-player" style="--cover:url('${esc(m.cover)}')">
+    ${m.cover ? `<img src="${esc(m.cover)}" alt="">` : '<span class="pp-pl-nocover"></span>'}
+    <div class="pp-pl-main">
+      <div class="pp-pl-meta"><b>${esc(m.title)}</b><small>${esc(m.artist)}</small></div>
+      <div class="pp-pl-bar"><i></i></div>
+      <div class="pp-pl-time"><span data-cur>0:00</span><span>0:30</span></div>
+    </div>
+    <button type="button" class="pp-pl-play" aria-label="Lecture ou pause">
+      <svg class="i-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>
+      <span class="pp-pl-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
+    <label class="pp-pl-vol" title="Volume"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg>
+      <input type="range" min="0" max="100" value="${m.volume}" aria-label="Volume"></label>
+  </div>`;
+
 function cardHtml(ctx, bs) {
   const { p, d, list, isMe, preview } = ctx;
   const name = p.display_name || p.username;
@@ -321,10 +339,11 @@ function cardHtml(ctx, bs) {
         ${avatarHtml(p, d, ctx.avatarSrc)}
         ${p.status_text ? `<p class="pp-status"><span class="pp-status-in">${p.status_emoji ? `<span>${esc(p.status_emoji)}</span>` : ''}${esc(p.status_text)}</span></p>` : ''}
       </div>
-      <h1 class="pp-name font-${d.name.font} nfx-${d.name.effect}" data-text="${esc(name)}">${esc(name)}</h1>
+      <h1 class="pp-name font-${d.name.font} nfx-${d.name.effect}" data-text="${esc(name)}">${esc(name)}${d.name.effect === 'sparkle' ? SPARKS : ''}</h1>
       <p class="pp-handle"><span>@${esc(p.username)}</span>${p.pronouns ? `<span>${esc(p.pronouns)}</span>` : ''}</p>
       ${d.tagline ? `<p class="pp-tagline" data-text="${esc(d.tagline)}">${esc(d.tagline)}</p>` : ''}
       ${bs.length ? `<ul class="pp-badges">${bs.map(badgeHtml).join('')}</ul>` : ''}
+      ${d.fx.views && p.views != null ? `<p class="pp-meta"><span class="pp-views"${p.id && !isMe && !preview ? ` data-pid="${esc(p.id)}"` : ''} title="Vues du profil">${EYE}<b>${(+p.views).toLocaleString('fr-FR')}</b> vue${p.views > 1 ? 's' : ''}</span></p>` : ''}
       ${!on('about') && p.bio ? `<div class="pp-card-sec"><h3>À propos de moi</h3><p class="pp-bio">${esc(p.bio)}</p></div>` : ''}
       <dl class="pp-mini">
         <div><dt>Titres</dt><dd data-to="${s.total}">${s.total}</dd></div>
@@ -332,6 +351,7 @@ function cardHtml(ctx, bs) {
         <div><dt>Membre depuis</dt><dd>${new Date(p.created_at || Date.now()).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })}</dd></div>
       </dl>
       ${links.length ? `<ul class="pp-socials">${links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow ugc" style="--c:${l.color}" title="${esc(l.name)} : ${esc(l.handle)}"><i aria-hidden="true">${esc(l.name[0])}</i><span class="sr-only">${esc(l.name)}</span></a></li>`).join('')}</ul>` : ''}
+      ${d.music ? playerHtml(d.music) : ''}
       ${isMe && !preview ? `
       <div class="pp-actions">
         <button type="button" class="pp-btn pp-btn-main" id="editProfileBtn">
@@ -351,8 +371,11 @@ export function pageHtml(ctx) {
   const widgets = d.widgets.filter(w => w.on).map((w, k) => widgetHtml(w, ctx, k + 1)).join('');
   return `
   <div class="pp-wrap${preview ? ' pp-preview' : ''}">
-  <div class="pp ${fxClasses(d)}${d.fx.intro && !preview ? ' pp-intro' : ''}" style="${cssVars(d)}">
+  ${d.enter.on && !preview ? `<button type="button" class="pp-enter"><span>${esc(d.enter.text)}</span></button>` : ''}
+  <div class="pp ${fxClasses(d)}${d.fx.intro && !preview ? ' pp-intro' : ''}${d.enter.on && !preview ? ' pp-gated' : ''}" style="${cssVars(d)}">
     ${bgHtml(d)}
+    ${d.fx.screen !== 'none' ? '<div class="pp-screen" aria-hidden="true"></div>' : ''}
+    ${d.fx.cursor !== 'none' ? '<canvas class="pp-cursor" aria-hidden="true"></canvas>' : ''}
     <div class="pp-layout">
       ${cardHtml(ctx, bs)}
       <div class="pp-grid">${widgets || (preview || isMe ? '<p class="pp-nowidget">Ton profil n’a pas encore de widget. Ajoute-en dans Personnaliser, onglet Widgets.</p>' : '')}</div>

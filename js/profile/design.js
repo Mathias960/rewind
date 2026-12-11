@@ -10,8 +10,10 @@ export const SCENES = [
 export const FRAMES = [['none', 'Aucun'], ['ring', 'Anneau'], ['neon', 'Néon'], ['sparkle', 'Étincelles'], ['film', 'Pellicule'], ['vinyl', 'Vinyle'], ['polaroid', 'Polaroid']];
 export const SHAPES = [['circle', 'Rond'], ['squircle', 'Arrondi'], ['square', 'Carré']];
 export const FONTS = [['default', 'Classique'], ['serif', 'Élégante'], ['mono', 'Machine'], ['hand', 'Manuscrite'], ['arcade', 'Arcade'], ['impact', 'Affiche']];
-export const NAME_FX = [['none', 'Aucun'], ['gradient', 'Dégradé'], ['chrome', 'Chrome'], ['neon', 'Néon'], ['rainbow', 'Arc-en-ciel'], ['outline', 'Contour'], ['glitch', 'Glitch']];
-export const PARTICLES = [['none', 'Aucune'], ['stars', 'Étoiles'], ['meteors', 'Étoiles filantes'], ['fireflies', 'Lucioles'], ['snow', 'Neige'], ['petals', 'Pétales'], ['embers', 'Braises'], ['bubbles', 'Bulles']];
+export const NAME_FX = [['none', 'Aucun'], ['gradient', 'Dégradé'], ['chrome', 'Chrome'], ['neon', 'Néon'], ['rainbow', 'Arc-en-ciel'], ['outline', 'Contour'], ['glitch', 'Glitch'], ['sparkle', 'Étincelles']];
+export const PARTICLES = [['none', 'Aucune'], ['stars', 'Étoiles'], ['meteors', 'Étoiles filantes'], ['fireflies', 'Lucioles'], ['snow', 'Neige'], ['petals', 'Pétales'], ['embers', 'Braises'], ['bubbles', 'Bulles'], ['rain', 'Pluie']];
+export const CURSORS = [['none', 'Normal'], ['sparkle', 'Étincelles'], ['comet', 'Comète'], ['glow', 'Halo'], ['hearts', 'Cœurs'], ['pixel', 'Pixels']];
+export const SCREENS = [['none', 'Aucun'], ['tv', 'Vieille télé'], ['night', 'Nuit'], ['vhs', 'VHS'], ['dream', 'Rêve']];
 export const SIZES = [['sm', 'Petit'], ['md', 'Large'], ['tall', 'Haut'], ['lg', 'Grand'], ['xl', 'Bandeau']];
 export const BG_MODES = [['solid', 'Uni'], ['gradient', 'Dégradé'], ['image', 'Image'], ['scene', 'Animé']];
 export const BANNER_MODES = [['scene', 'Ambiance'], ['image', 'Image'], ['gradient', 'Dégradé'], ['solid', 'Uni']];
@@ -97,7 +99,10 @@ export function defaults() {
     avatar: { frame: 'none', shape: 'circle', size: 'lg', deco: '', decoSpot: 'tr' },
     surface: { opacity: 78, blur: 14, radius: 16, shadow: 40 },
     fx: { particles: 'none', density: 60, mouse: true, glow: false, depth: true, glowBorders: false, motion: true, hover: true,
-      spotlight: true, beam: false, tilt: true, grain: false, typing: true, intro: true },
+      spotlight: true, beam: false, tilt: true, grain: false, typing: true, intro: true,
+      cursor: 'none', screen: 'none', glowName: true, glowSocials: true, glowBadges: true, mono: false, title: false, views: true },
+    music: null,
+    enter: { on: false, text: 'cliquer pour entrer' },
     layout: { columns: 2, width: 'normal', align: 'left' },
     autoColors: true,
     badges: { hidden: [] },
@@ -159,14 +164,19 @@ export function normalise(raw) {
       from: col(r.banner?.from, d.banner.from), to: col(r.banner?.to, d.banner.to), angle: num(r.banner?.angle, 0, 360, 135),
       solid: col(r.banner?.solid, d.banner.solid), height: one([['sm'], ['md'], ['lg']], r.banner?.height, 'md') },
     avatar: { frame: one(FRAMES, r.avatar?.frame), shape: one(SHAPES, r.avatar?.shape), size: r.avatar?.size === 'md' ? 'md' : 'lg',
-      deco: str(r.avatar?.deco, 16), decoSpot: one(DECO_SPOTS, r.avatar?.decoSpot) },
+      deco: STICKERS.some(x => x[0] === r.avatar?.deco) ? r.avatar.deco : '', decoSpot: one(DECO_SPOTS, r.avatar?.decoSpot) },
     surface: { opacity: num(r.surface?.opacity, 0, 100, d.surface.opacity), blur: num(r.surface?.blur, 0, 40, d.surface.blur),
       radius: num(r.surface?.radius, 0, 32, d.surface.radius), shadow: num(r.surface?.shadow, 0, 100, d.surface.shadow) },
     fx: { particles: one(PARTICLES, r.fx?.particles), density: num(r.fx?.density, 10, 100, 60), mouse: bool(r.fx?.mouse, true),
       glow: bool(r.fx?.glow, false), depth: bool(r.fx?.depth, true), glowBorders: bool(r.fx?.glowBorders, false),
       motion: bool(r.fx?.motion, true), hover: bool(r.fx?.hover, true), spotlight: bool(r.fx?.spotlight, true), beam: bool(r.fx?.beam, false),
-      tilt: bool(r.fx?.tilt, true), grain: bool(r.fx?.grain, false), typing: bool(r.fx?.typing, true), intro: bool(r.fx?.intro, true) },
-    layout: { columns: r.layout?.columns === 1 ? 1 : 2, width: r.layout?.width === 'wide' ? 'wide' : 'normal', align: r.layout?.align === 'center' ? 'center' : 'left' },
+      tilt: bool(r.fx?.tilt, true), grain: bool(r.fx?.grain, false), typing: bool(r.fx?.typing, true), intro: bool(r.fx?.intro, true),
+      cursor: one(CURSORS, r.fx?.cursor), screen: one(SCREENS, r.fx?.screen), glowName: bool(r.fx?.glowName, true), glowSocials: bool(r.fx?.glowSocials, true),
+      glowBadges: bool(r.fx?.glowBadges, true), mono: bool(r.fx?.mono, false), title: bool(r.fx?.title, false), views: bool(r.fx?.views, true) },
+    music: /^\d{1,15}$/.test(String(r.music?.id || '')) ? { id: String(r.music.id), title: str(r.music.title, 80), artist: str(r.music.artist, 80),
+      cover: /^https:\/\/[a-z0-9-]+\.dzcdn\.net\/[^\s"']+$/.test(r.music.cover || '') ? r.music.cover : '', volume: num(r.music.volume, 0, 100, 40) } : null,
+    enter: { on: bool(r.enter?.on, false), text: str(r.enter?.text, 40) || 'cliquer pour entrer' },
+    layout: { columns: [0, 1, 2].includes(r.layout?.columns) ? r.layout.columns : 2, width: r.layout?.width === 'wide' ? 'wide' : 'normal', align: r.layout?.align === 'center' ? 'center' : 'left' },
     autoColors: bool(r.autoColors, false),
     badges: { hidden: Array.isArray(r.badges?.hidden) ? r.badges.hidden.filter(x => typeof x === 'string').slice(0, 20) : [] },
     widgets: Array.isArray(r.widgets) ? r.widgets.map(widget).filter(Boolean).slice(0, 24) : [],
@@ -237,7 +247,7 @@ export function cssVars(d) {
 
 export const fxClasses = (d) => [
   `pp-fx-${d.fx.particles}`, d.fx.glow && 'pp-glow', d.fx.depth && 'pp-depth', d.fx.glowBorders && 'pp-glowb',
-  !d.fx.motion && 'pp-still', d.fx.hover && 'pp-hover', d.fx.spotlight && 'pp-spot', d.fx.beam && 'pp-beam', d.fx.grain && 'pp-grain', `pp-w-${d.layout.width}`, `pp-cols-${d.layout.columns}`, `pp-align-${d.layout.align}`,
+  !d.fx.motion && 'pp-still', d.fx.hover && 'pp-hover', d.fx.spotlight && 'pp-spot', d.fx.beam && 'pp-beam', d.fx.grain && 'pp-grain', d.fx.glowName && 'pp-g-name', d.fx.glowSocials && 'pp-g-soc', d.fx.glowBadges && 'pp-g-badge', d.fx.mono && 'pp-mono', `pp-scr-${d.fx.screen}`, `pp-w-${d.layout.width}`, `pp-cols-${d.layout.columns}`, `pp-align-${d.layout.align}`,
 ].filter(Boolean).join(' ');
 
 /* ── Colour helpers: one main colour can drive the whole palette ─ */
@@ -272,3 +282,33 @@ export const PALETTES = [
   ['Rewind', '#e8173c'], ['Lilas', '#a78bfa'], ['Menthe', '#34d399'], ['Lagon', '#22d3ee'], ['Azur', '#3b82f6'], ['Rose', '#f472b6'],
   ['Mandarine', '#fb923c'], ['Or', '#f5b82e'], ['Cerise', '#e11d48'], ['Acide', '#a3e635'], ['Indigo', '#6366f1'], ['Corail', '#ff6b6b'],
 ];
+
+/* ── Avatar stickers: [key, label, light, dark, body (filled with the gradient), details, animation] ── */
+export const STICKERS = [
+  ['crown', 'Couronne', '#fff0a8', '#f59e0b', '<path d="M3 8l4.5 4L12 4.5l4.5 7.5L21 8l-2 11.5H5z"/>', '<circle cx="12" cy="15" r="1.7" fill="#e8173c"/><circle cx="7.6" cy="16" r="1.1" fill="#3b82f6"/><circle cx="16.4" cy="16" r="1.1" fill="#3b82f6"/>', 'shine'],
+  ['star', 'Étoile', '#fff7b0', '#fbbf24', '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/>', '', 'spin'],
+  ['sparkle', 'Éclat', '#ffffff', '#a5b4fc', '<path d="M12 1.5l2.2 7.3 7.3 2.2-7.3 2.2L12 20.5l-2.2-7.3L2.5 11l7.3-2.2z"/>', '<path d="M19.5 17l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#fff"/>', 'twinkle'],
+  ['moon', 'Lune', '#fefce8', '#c4b5fd', '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>', '<circle cx="9" cy="14" r="1.5" fill="#000" fill-opacity=".13"/><circle cx="13" cy="17.6" r="1" fill="#000" fill-opacity=".13"/>', 'tilt'],
+  ['heart', 'Cœur', '#ff9fb8', '#e8173c', '<path d="M12 21s-9-5.2-9-11.7A5 5 0 0 1 12 6a5 5 0 0 1 9 3.3C21 15.8 12 21 12 21z"/>', '<path d="M6.6 8.6a2.6 2.6 0 0 1 2.6-1.6" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".85"/>', 'beat'],
+  ['flame', 'Flamme', '#ffd166', '#ff3d00', '<path d="M12 22c4.4 0 7.5-3 7.5-7.3 0-5.2-5-7.7-4.2-12.7-3.3 2.2-6.4 5.4-6.4 9.6-1.1-1-2-2.3-2.2-4.2C4.6 9.6 4.5 12 4.5 14.7 4.5 19 7.6 22 12 22z"/>', '<path d="M12 21c2 0 3.4-1.4 3.4-3.4 0-2.4-2.2-3.4-2-5.6-1.6 1-3 2.5-3 4.4-.5-.4-1-1-1-1.9-.8.8-.8 2-.8 3.1 0 2 1.4 3.4 3.4 3.4z" fill="#fff5c2"/>', 'flicker'],
+  ['bolt', 'Éclair', '#fff59d', '#eab308', '<path d="M13.5 1.5L4 14h7l-1.5 8.5L20 10h-7z"/>', '', 'zap'],
+  ['diamond', 'Diamant', '#cffafe', '#3b82f6', '<path d="M6 3h12l4 6-10 12L2 9z"/>', '<path d="M2 9h20M8.5 3L12 21M15.5 3L12 21M8.5 3l-2 6M15.5 3l2 6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>', 'shine'],
+  ['clap', 'Clap', '#4b5563', '#0f172a', '<path d="M3 10h18v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5z"/><path d="M2.6 6.4l16.6-3.6.9 3.9L3.5 10.3z"/>', '<path d="M6.2 5.6l2.4 3.6M10.7 4.6l2.4 3.6M15.2 3.7l2.4 3.6" stroke="#fff" stroke-width="1.7"/><path d="M6.5 14h11M6.5 17h7" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/>', 'clap'],
+  ['popcorn', 'Pop-corn', '#fffbe6', '#fcd34d', '<circle cx="7.5" cy="8.5" r="3.3"/><circle cx="12" cy="6" r="3.7"/><circle cx="16.5" cy="8.5" r="3.3"/>', '<path d="M4.5 9.5h15L17.5 22h-11z" fill="#ef4444" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/><path d="M9.2 9.8l.5 11.8M14.8 9.8l-.5 11.8" stroke="#fff" stroke-width="1.9"/>', 'tilt'],
+  ['headphones', 'Casque', '#f5d0fe', '#a855f7', '<path d="M3 14a9 9 0 0 1 18 0h-2.6a6.4 6.4 0 0 0-12.8 0z"/><rect x="2.5" y="12.5" width="5" height="9" rx="2"/><rect x="16.5" y="12.5" width="5" height="9" rx="2"/>', '', 'bob'],
+  ['controller', 'Manette', '#86efac', '#16a34a', '<path d="M7 7h10a5 5 0 0 1 5 5v2a4 4 0 0 1-7 2.6L14 15h-4l-1 1.6A4 4 0 0 1 2 14v-2a5 5 0 0 1 5-5z"/>', '<path d="M7 10.3v4M5 12.3h4" stroke="#052e16" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.6" cy="11.4" r="1.2" fill="#052e16"/><circle cx="17.9" cy="13.5" r="1.2" fill="#052e16"/>', 'tilt'],
+  ['note', 'Note', '#bae6fd', '#2563eb', '<path d="M8 4l12-2.5v13.5a3 3 0 1 1-2-2.8V6L10 7.6V18a3 3 0 1 1-2-2.8z"/>', '', 'bob'],
+  ['ghost', 'Fantôme', '#ffffff', '#c7d2fe', '<path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2z"/>', '<ellipse cx="9.5" cy="10.5" rx="1.4" ry="2" fill="#1e1b4b"/><ellipse cx="14.5" cy="10.5" rx="1.4" ry="2" fill="#1e1b4b"/>', 'float'],
+  ['skull', 'Crâne', '#fafaf9', '#a8a29e', '<path d="M12 2a9 9 0 0 0-9 9c0 3 1.5 5.4 4 6.8V21h10v-3.2c2.5-1.4 4-3.8 4-6.8a9 9 0 0 0-9-9z"/>', '<circle cx="8.8" cy="11" r="2.2" fill="#1c1917"/><circle cx="15.2" cy="11" r="2.2" fill="#1c1917"/><path d="M11 15.6l1-1.6 1 1.6z" fill="#1c1917"/><path d="M10 21v-2.5M14 21v-2.5" stroke="#1c1917" stroke-width="1.4"/>', 'tilt'],
+  ['cat', 'Chat', '#fed7aa', '#ea580c', '<path d="M4 3.5l4.5 4h7l4.5-4V14a8 8 0 0 1-16 0z"/>', '<ellipse cx="9" cy="12.5" rx="1.3" ry="1.9" fill="#1c1917"/><ellipse cx="15" cy="12.5" rx="1.3" ry="1.9" fill="#1c1917"/><path d="M11 16h2l-1 1.2z" fill="#be185d"/>', 'tilt'],
+  ['planet', 'Planète', '#ddd6fe', '#7c3aed', '<circle cx="12" cy="12" r="7"/>', '<ellipse cx="12" cy="12.5" rx="11" ry="3.4" fill="none" stroke="#fde68a" stroke-width="1.9" transform="rotate(-18 12 12)"/>', 'float'],
+  ['flower', 'Fleur', '#fce7f3', '#ec4899', '<circle cx="12" cy="7" r="4.2"/><circle cx="16.8" cy="10.5" r="4.2"/><circle cx="14.9" cy="16" r="4.2"/><circle cx="9.1" cy="16" r="4.2"/><circle cx="7.2" cy="10.5" r="4.2"/>', '<circle cx="12" cy="12" r="2.9" fill="#fde047"/>', 'spin'],
+];
+export const STICKER_CATS = [['Ciné et jeu', ['clap', 'popcorn', 'controller', 'headphones', 'note']], ['Ciel', ['star', 'sparkle', 'moon', 'planet', 'bolt']], ['Caractère', ['crown', 'diamond', 'heart', 'flame', 'flower', 'ghost', 'skull', 'cat']]];
+export const stickerSvg = (k) => {
+  const s = STICKERS.find(x => x[0] === k);
+  if (!s) return '';
+  const [, , a, b, body, extra, anim] = s;
+  return `<svg class="stk stk-${anim}" viewBox="-2 -2 28 28" aria-hidden="true"><defs><linearGradient id="stk-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+    <g fill="url(#stk-${k})" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">${body}</g>${extra}</svg>`;
+};

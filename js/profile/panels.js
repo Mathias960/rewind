@@ -5,7 +5,7 @@ import { esc, hq } from '../utils.js';
 import { typeLabel } from '../views/ui.js';
 import {
   SCENES, FRAMES, SHAPES, FONTS, NAME_FX, PARTICLES, BG_MODES, BANNER_MODES, WIDGET_STYLES, DECO_SPOTS,
-  COLOR_KEYS, KINDS, WIDGETS, THEMES, SIZES, PALETTES, makeWidget, favTitle, applyTheme, derive, hexToHsl, hslToHex,
+  COLOR_KEYS, KINDS, WIDGETS, THEMES, SIZES, PALETTES, CURSORS, SCREENS, STICKERS, STICKER_CATS, stickerSvg, makeWidget, favTitle, applyTheme, derive, hexToHsl, hslToHex,
 } from './design.js';
 import { avatarHtml, badges, badgeHtml, TIERS } from './render.js';
 import { checkFile, resized, upload } from './store.js';
@@ -45,12 +45,6 @@ const h = (t, sub = '') => `<h3 class="pe-h">${t}${sub ? `<small>${sub}</small>`
 // A titled block of controls
 const grp = (t, sub, body) => `<section class="pe-grp">${h(t, sub)}${body}</section>`;
 
-const EMOJI_CATS = [
-  ['Ciné et séries', ['🎬', '🍿', '🎥', '📺', '🎞️', '🎭', '🎟️', '📽️']],
-  ['Ambiance', ['🌙', '⭐', '✨', '🔥', '🌸', '🌈', '❄️', '⚡']],
-  ['Créatures', ['🦋', '🐱', '🦊', '🐉', '👻', '👽', '🤖', '💀']],
-  ['Objets', ['👑', '🎧', '🎮', '📚', '🎸', '💎', '🕹️', '🧸']],
-];
 // widget type: [svg path, colour]
 const WMETA = {
   about: ['<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', '#60a5fa'],
@@ -72,8 +66,8 @@ const THEME_MOOD = {
 export const PANEL_HINT = {
   identity: 'Ton nom, ton pseudo, ta bio et tes liens.', appearance: 'Le style de ton nom et la forme de ta page.',
   banner: 'Le haut de ta carte de profil.', avatar: 'Ta photo, sa forme et son cadre.', colors: 'Une couleur suffit, le reste s’accorde.',
-  decorations: 'Un emoji sur ton avatar et tes badges.', widgets: 'Les blocs de ta page : ajoute, règle, masque.',
-  sections: 'L’ordre et la taille des blocs.', themes: 'Un look complet en un clic.', effects: 'Particules, lumière et mouvement.',
+  decorations: 'Un sticker sur ton avatar et tes badges.', widgets: 'Les blocs de ta page : ajoute, règle, masque.',
+  sections: 'L’ordre et la taille des blocs.', music: 'Un son d’ambiance et un écran d’entrée.', themes: 'Un look complet en un clic.', effects: 'Particules, lumière et mouvement.',
 };
 
 /* ── Image picking shared by banner, background, avatar, gallery ─ */
@@ -108,6 +102,7 @@ export const PANELS = [
   ['decorations', 'Décorations', '<path d="M12 3l2.4 5 5.6.8-4 3.9 1 5.5L12 15.6 7 18.2l1-5.5-4-3.9 5.6-.8z"/>'],
   ['widgets', 'Widgets', '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 13v8M13 17h8"/>'],
   ['sections', 'Sections', '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'],
+  ['music', 'Musique et entrée', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'],
   ['themes', 'Thèmes', '<path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14 6l3 3"/>'],
   ['effects', 'Effets avancés', '<path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>'],
 ];
@@ -138,7 +133,7 @@ export const RENDER = {
     ${grp('Police du nom', 'avec ton effet actuel', tiles(S, 'design.name.font', FONTS, (k) => `<b class="font-${k} nfx-${S.design.name.effect}" ${st} data-name>${name}</b>`, 'pe-names'))}
     ${grp('Effet du nom', 'avec ta police actuelle', tiles(S, 'design.name.effect', NAME_FX, (k) => `<b class="font-${S.design.name.font} nfx-${k}" ${st} data-name>${name}</b>`, 'pe-names'))}
     ${grp('Mise en page', '', `<div class="pe-tiles pe-tiles-layout" role="radiogroup" aria-label="Disposition">
-      ${[[2, 'Carte à côté'], [1, 'Carte en haut']].map(([k, l]) => `<label class="pe-tile"><input type="radio" name="design.layout.columns" data-k="design.layout.columns" value="${k}"${S.design.layout.columns === k ? ' checked' : ''}>
+      ${[[0, 'Centré'], [2, 'Carte à côté'], [1, 'Carte en haut']].map(([k, l]) => `<label class="pe-tile"><input type="radio" name="design.layout.columns" data-k="design.layout.columns" value="${k}"${S.design.layout.columns === k ? ' checked' : ''}>
         <span class="pe-tile-art pe-lay pe-lay-${k}"><i></i><i></i><i></i><i></i></span><span class="pe-tile-name">${l}</span></label>`).join('')}
     </div>${seg(S, 'design.layout.width', [['normal', 'Normale'], ['wide', 'Large']], 'Largeur de page')}`)}
     ${grp('Cartes et widgets', 'leur matière', `
@@ -217,14 +212,14 @@ export const RENDER = {
     const earned = badges(ctx.profile, ctx.list);
     const av = S.design.avatar;
     return `
-    ${grp('Décoration d’avatar', 'un emoji posé dessus', `
+    ${grp('Sticker d’avatar', 'posé sur ta photo', `
       <div class="pe-deco">
         <div class="pe-deco-av">${avatarHtml(ctx.identityView(S), S.design)}
           ${av.deco ? DECO_SPOTS.map(([k, l]) => `<label class="pe-spot pe-spot-${k}" title="${l}"><input type="radio" name="design.avatar.decoSpot" data-k="design.avatar.decoSpot" value="${k}"${av.decoSpot === k ? ' checked' : ''}><i></i><span class="sr-only">${l}</span></label>`).join('') : ''}</div>
-        <div class="pe-deco-side"><b>${av.deco ? 'Clique un rond pour la déplacer' : 'Choisis un emoji'}</b>
-          <div class="pe-row"><button type="button" class="pp-btn" data-emoji-for="design.avatar.deco">Tous les emojis</button>${av.deco ? '<button type="button" class="pp-btn" data-act="deco-clear">Retirer</button>' : ''}</div></div>
+        <div class="pe-deco-side"><b>${av.deco ? 'Clique un rond pour la déplacer' : 'Choisis un sticker'}</b>
+          ${av.deco ? '<div class="pe-row"><button type="button" class="pp-btn" data-act="deco-clear">Retirer</button></div>' : ''}</div>
       </div>
-      ${EMOJI_CATS.map(([cat, list]) => `<p class="pe-cat">${cat}</p><div class="pe-quick">${list.map(e => `<button type="button" class="${av.deco === e ? 'on' : ''}" data-set="design.avatar.deco" data-v="${e}">${e}</button>`).join('')}</div>`).join('')}`)}
+      ${STICKER_CATS.map(([cat, keys]) => `<p class="pe-cat">${cat}</p><div class="pe-quick pe-stickers">${keys.map(k => `<button type="button" class="${av.deco === k ? 'on' : ''}" data-set="design.avatar.deco" data-v="${k}" title="${STICKERS.find(x => x[0] === k)[1]}" aria-label="${STICKERS.find(x => x[0] === k)[1]}">${stickerSvg(k)}</button>`).join('')}</div>`).join('')}`)}
     ${grp('Badges', earned.length ? 'clique pour afficher ou masquer' : '', earned.length ? `<div class="pe-bdgs">${earned.map((b) => { const [k, l, why, tier] = b; return `
       <label class="pe-bdg"><input type="checkbox" data-badge="${k}"${S.design.badges.hidden.includes(k) ? '' : ' checked'}>
         <ul class="pp-badges">${badgeHtml(b)}</ul><b>${esc(l)}</b><em class="t-${tier}">${TIERS[tier]}</em><small>${esc(why)}</small></label>`; }).join('')}</div>`
@@ -262,6 +257,21 @@ export const RENDER = {
         </div>
       </li>`).join('')}</ol>` : '<p class="pe-empty">Ajoute des widgets pour organiser tes sections.</p>'}`,
 
+  music: (S) => {
+    const m = S.design.music;
+    return `
+    ${grp('Musique du profil', 'extrait de 30 s, en boucle', `
+      ${m ? `<div class="pe-track on">${m.cover ? `<img src="${esc(m.cover)}" alt="">` : '<span></span>'}<span><b>${esc(m.title)}</b><small>${esc(m.artist)}</small></span>
+        <button type="button" class="pp-btn" data-act="music-clear">Retirer</button></div>
+        ${range(S, 'design.music.volume', 'Volume de départ', 0, 100, '%')}` : '<p class="fine">Aucune musique. Cherche un morceau, les visiteurs l’entendront en arrivant.</p>'}
+      <div class="pe-search"><input type="search" id="trackQuery" placeholder="Chercher un morceau ou un artiste" autocomplete="off" aria-label="Chercher un morceau"><ul id="trackResults"></ul></div>`)}
+    ${grp('Écran d’entrée', 'avant d’ouvrir le profil', `
+      ${toggle(S, 'design.enter.on', 'Cliquer pour entrer', 'Un écran flouté s’affiche d’abord. Le clic lance la musique et l’animation d’entrée.')}
+      ${S.design.enter.on ? text(S, 'design.enter.text', 'Texte affiché', 40, 'cliquer pour entrer') : ''}
+      <div class="pe-enter-demo" style="--a:${S.design.colors.accent}"><span>${esc(S.design.enter.on ? S.design.enter.text : 'désactivé')}</span></div>`)}
+    ${grp('Onglet du navigateur', '', toggle(S, 'design.fx.title', 'Titre animé', 'Ton nom s’écrit et s’efface dans l’onglet.'))}`;
+  },
+
   themes: (S) => `
     <p class="fine">Un thème change les couleurs, les surfaces, le fond et les effets. Tes textes, ton avatar, ta bannière et tes widgets restent, et Ctrl+Z annule.</p>
     <div class="pe-themes">${THEMES.map(([k, l, t]) => `
@@ -294,6 +304,17 @@ export const RENDER = {
         <span class="pe-fx-demo demo-${k}" aria-hidden="true"><i></i><i></i></span>
         <span class="pe-fx-txt"><b>${l}</b><small>${d}</small></span><i class="pe-sw" aria-hidden="true"></i>
       </label>`).join('')}</div>
+    ${grp('Curseur', 'une traînée derrière la souris', `<div class="pe-tiles pe-tiles-3 pe-tiles-cur" role="radiogroup" aria-label="Curseur">
+      ${CURSORS.map(([k, l]) => `<label class="pe-tile"><input type="radio" name="design.fx.cursor" data-k="design.fx.cursor" value="${k}"${S.design.fx.cursor === k ? ' checked' : ''}>
+        <span class="pe-tile-art pe-pt-art pe-cur-art">${k === 'none' ? '<span class="pe-pt-none">Normal</span>' : `<canvas data-cur="${k}"></canvas>`}</span><span class="pe-tile-name">${l}</span></label>`).join('')}
+    </div>`)}
+    ${grp('Filtre d’écran', 'par-dessus toute la page', tiles(S, 'design.fx.screen', SCREENS, (k) => `<span class="pe-scr pe-scr-${k}"><i></i></span>`, 'pe-tiles-3'))}
+    ${grp('Lueurs', '', `
+      ${toggle(S, 'design.fx.glowName', 'Nom lumineux', 'Ton nom brille de ta couleur.')}
+      ${toggle(S, 'design.fx.glowBadges', 'Badges lumineux')}
+      ${toggle(S, 'design.fx.glowSocials', 'Réseaux lumineux')}
+      ${toggle(S, 'design.fx.mono', 'Icônes monochromes', 'Réseaux en blanc au lieu de leurs couleurs.')}`)}
+    ${grp('Compteur', '', toggle(S, 'design.fx.views', 'Afficher les vues', 'Le nombre de visites de ton profil, sous ton nom. Tes propres visites ne comptent pas.'))}
     ${toggle(S, 'design.fx.motion', 'Animations', 'Coupe toutes les animations du profil. Elles le sont toujours si ton système demande moins d’animations.')}`,
 };
 
@@ -392,8 +413,33 @@ export function bindPanel(id, el, api) {
     const x = derive(b.dataset.pal);
     Object.assign(d.colors, x.colors); Object.assign(d.bg, x.bg); d.autoColors = true; d.theme = 'custom';
   }));
-  if (id === 'effects') import('./fx.js').then(({ particles }) => el.querySelectorAll('canvas[data-pt]').forEach(c =>
-    particles(c, c.dataset.pt, { density: 45, color: api.state.design.colors.accent, mouse: true })));
+  if (id === 'effects') import('./fx.js').then(({ particles, demoTrail }) => {
+    el.querySelectorAll('canvas[data-pt]').forEach(c => particles(c, c.dataset.pt, { density: 45, color: api.state.design.colors.accent, mouse: true }));
+    el.querySelectorAll('canvas[data-cur]').forEach(c => demoTrail(c, c.dataset.cur, api.state.design.colors.accent));
+  });
+  if (id === 'music') bindMusic(el, api);
+}
+
+function bindMusic(el, api) {
+  el.querySelectorAll('[data-act="music-clear"]').forEach(b => b.onclick = () => api.mutate(d => { d.music = null; }));
+  const q = el.querySelector('#trackQuery'), res = el.querySelector('#trackResults');
+  let t;
+  q.addEventListener('keydown', (e) => e.stopPropagation());
+  q.oninput = (e) => {
+    e.stopPropagation(); clearTimeout(t);
+    if (q.value.trim().length < 2) { res.innerHTML = ''; return; }
+    t = setTimeout(async () => {
+      const { searchTracks } = await import('../api/deezer.js');
+      const items = await searchTracks(q.value.trim());
+      res.innerHTML = items.map((it, k) => `<li><button type="button" data-pick="${k}">${it.cover ? `<img src="${esc(it.cover)}" alt="">` : ''}<span><b>${esc(it.title)}</b><small>${esc(it.artist)}</small></span></button></li>`).join('')
+        || '<li class="pe-empty">Aucun résultat.</li>';
+      res.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+        const it = items[+b.dataset.pick];
+        api.mutate(d => { d.music = { id: it.id, title: it.title.slice(0, 80), artist: it.artist.slice(0, 80), cover: it.cover, volume: d.music?.volume ?? 40 }; });
+        api.toast(`« ${it.title} » sera joué sur ton profil.`);
+      });
+    }, 300);
+  };
 }
 
 let lastSearch = { id: '', q: '' };

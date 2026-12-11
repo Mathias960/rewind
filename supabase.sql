@@ -138,3 +138,6 @@ alter table public.entries add constraint entries_review_len check (review is nu
 --   check published_is_public: the published copy has no identity and no private widget.
 -- profiles_username_format: username ~ '^[a-z0-9_]{2,24}$' (not valid: existing rows untouched).
 -- Full function bodies: see the Supabase migrations of the same names.
+
+-- v10 (applied): profile views counter. profiles.views, trigger protect_profile_views (only
+-- bump_profile_view may change it), bump_profile_view(uuid) security definer, owner visits ignored.

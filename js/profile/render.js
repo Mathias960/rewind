@@ -116,6 +116,9 @@ export function avatarHtml(p, size = 112) {
 // Framing of the header image: kept as numbers, the image itself is never cut
 export const heroStyle = (h) => `object-position:${h.x}% ${h.y}%;transform:scale(${h.zoom / 100});transform-origin:${h.x}% ${h.y}%`;
 
+// "Artist - Song (Official Video) [HD]" reads as "Artist - Song"
+const songTitle = (t = '') => t.replace(/\s*[([](?:official|clip|audio|lyrics?|paroles|video|vid[ée]o|hd|4k)[^)\]]*[)\]]/gi, '').trim();
+
 /* ── Header ───────────────────────────────────────────────────── */
 function music(m) {
   if (!m) return '';
@@ -123,10 +126,10 @@ function music(m) {
     <figure class="pf-music">
       <div class="pf-yt" data-yt="${esc(m.yt)}">
         <button type="button" class="pf-yt-cover" aria-label="Écouter ${esc(m.title || 'la musique du profil')}">
-          <img src="https://i.ytimg.com/vi/${esc(m.yt)}/hqdefault.jpg" alt="" loading="lazy">
-          <span class="pf-yt-play">${I('<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>', 22)}</span></button>
+          <img src="https://i.ytimg.com/vi/${esc(m.yt)}/maxresdefault.jpg" alt="" loading="lazy">
+          <span class="pf-yt-play">${I('<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>', 18)}</span>
+          <span class="pf-yt-t">${I('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', 14)}<b>${esc(songTitle(m.title) || 'Musique du profil')}</b></span></button>
       </div>
-      <figcaption>${I('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', 14)}<span>${esc(m.title || 'Musique du profil')}</span></figcaption>
     </figure>`;
   return `
     <div class="pf-music pf-dz">

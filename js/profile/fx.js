@@ -4,6 +4,14 @@
 export function mountProfile(root, design, { preview = false } = {}) {
   // YouTube: the official embed, loaded on click only (no YouTube request before that)
   const yt = root.querySelector('.pf-yt');
+  // not every video has a maxres thumbnail: YouTube then sends a 120 px placeholder or a 404
+  const th = yt?.querySelector('img');
+  if (th) {
+    const low = () => { if (!th.src.includes('hqdefault')) th.src = th.src.replace('maxresdefault', 'hqdefault'); };
+    th.onerror = low;
+    th.onload = () => { if (th.naturalWidth <= 120) low(); };
+    if (th.complete && th.naturalWidth && th.naturalWidth <= 120) low();
+  }
   if (yt) yt.querySelector('.pf-yt-cover').onclick = async () => {
     (await import('../player.js')).stop();   // one music at a time
     const f = document.createElement('iframe');

@@ -169,6 +169,7 @@
 .pf-split-l b { color: var(--tx); font-weight: 600; }
 .pf-hist { display: flex; align-items: flex-end; gap: 3px; height: 56px; margin-top: 22px; }
 .pf-hist i { flex: 1; height: max(3px, calc(var(--h) * 100%)); border-radius: 3px; background: color-mix(in srgb, var(--ac) 80%, transparent); }
+.pf-hist i[style="--h:0"] { background: color-mix(in srgb, var(--tx) 10%, transparent); }
 .pf-hist-l { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--mu); }
 
 /* badges */
@@ -237,7 +238,11 @@
 .pe-bdg2 .pf-badges { flex: 1; --mu: var(--muted); }
 .pe-bdg2:has(input:not(:checked)) .pf-badges { opacity: .4; }
 .pe-frame .pf { min-height: 0; }
-.pf-sec-stats, .pf-sec-badges, .pf-sec-quote { max-width: 560px; }
+.pf-sec-badges, .pf-sec-quote { max-width: 560px; }
+.pf-sec-stats { max-width: 760px; }
+.pf .heat { --heat: var(--ac); --cell-bg: color-mix(in srgb, var(--tx) 7%, transparent); margin-bottom: 28px; }
+.pf .heat figcaption { color: var(--mu); }
+.pf .heat figcaption b { color: var(--tx); }
 .pf { padding-bottom: 0; }
 .view-bleed:has(> .pf) { padding-bottom: 0; }
 .pf-preview .pf-banner img, .pf-preview .pf-who .pf-av { animation: none; }

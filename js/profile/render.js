@@ -2,6 +2,7 @@
 // Pure functions: (profile identity, design, journal entries) -> HTML string.
 import { esc, hq } from '../utils.js';
 import { typeLabel } from '../views/ui.js';
+import { heatmap } from '../heat.js';
 import { cssVars, SECTIONS } from './design.js';
 
 /* ── Shared bits ─────────────────────────────────────────────── */
@@ -225,12 +226,7 @@ const S = {
     if (!s.total) return '';
     const maxH = Math.max(1, ...s.hist);
     return `
-      <dl class="pf-nums">
-        <div><dt>Titres</dt><dd>${s.total}</dd></div>
-        <div><dt>Moyenne</dt><dd>${s.avg ? s.avg.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : '–'}</dd></div>
-        <div><dt>Avis</dt><dd>${s.reviews}</dd></div>
-        <div><dt>Coups de cœur</dt><dd>${s.likes}</dd></div>
-      </dl>
+      ${heatmap(list)}
       <div class="pf-split" role="img" aria-label="${esc(s.split.map(([, l, n]) => `${l} : ${n}`).join(', '))}">${s.split.map(([, , n, c]) => `<i style="flex:${n};background:${c}"></i>`).join('')}</div>
       <ul class="pf-split-l">${s.split.map(([, l, n, c]) => `<li style="--c:${c}">${l}<b>${n}</b></li>`).join('')}</ul>
       ${s.rated ? `<div class="pf-hist" role="img" aria-label="Répartition des notes, de une demi-étoile à cinq étoiles">${s.hist.map((n, k) => `<i style="--h:${n / maxH}" title="${((k + 1) / 2).toLocaleString('fr-FR')} étoile${k ? 's' : ''} : ${n}"></i>`).join('')}</div>

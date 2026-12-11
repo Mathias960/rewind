@@ -1326,13 +1326,6 @@ body.landing .view { padding: 0; }
 .dy-stats div:first-child { padding-left: 0; border-left: 0; }
 .dy-stats dt { font-size: 12px; color: var(--muted); }
 .dy-stats dd { font: 700 26px/1.1 var(--display); letter-spacing: -.04em; margin-top: 4px; }
-.dy-chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; height: 110px; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
-.dy-bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; }
-.dy-bar i { width: 100%; max-width: 36px; height: max(3px, calc(var(--h) * 76px)); border-radius: 5px 5px 2px 2px; background: color-mix(in srgb, var(--accent) 45%, var(--bg4)); transform-origin: bottom; animation: grow-y .8s var(--ease) both; }
-.dy-bar.is-now i { background: var(--accent); }
-.dy-bar.is-zero i { background: var(--bg4); }
-.dy-bar span { font-size: 11px; color: var(--dim); text-transform: capitalize; }
-.dy-bar.is-now span { color: var(--ink2); }
 @keyframes grow-y { from { transform: scaleY(0); } }
 .dy-bar-tools { position: sticky; top: calc(var(--nav-h) + 8px); z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px; border-radius: 14px; background: rgba(18,18,21,.88); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid var(--line-hi); }
 .dy-types { display: flex; gap: 3px; flex-wrap: wrap; }
@@ -1390,10 +1383,7 @@ body.landing .view { padding: 0; }
   .dy-del { grid-column: 3; grid-row: 1 / span 2; }
   .dy-review { display: none; }
   .dy-find input { width: 110px; }
-  .dy-chart { gap: 4px; padding: 12px; }
-  .dy-bar span { font-size: 9.5px; }
 }
-@media (prefers-reduced-motion: reduce) { .dy-bar i { animation: none; } }
 /* ═════════ Editor v2: grouped, visual controls ═════════ */
 .pe-panel { gap: 12px; }
 .pe-panel-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
@@ -1580,3 +1570,29 @@ body.has-pbar { padding-bottom: 92px; }
 .tk-text small { font-size: 13px; color: var(--muted); }
 @media (max-width: 560px) { .tk-list { grid-auto-columns: 84vw; } }
 @media (prefers-reduced-motion: reduce) { .tk-eq b { animation: none; transform: scaleY(.7); } }
+
+/* ═════════ Activity grid (journal + profile stats) ═════════ */
+.heat { --heat: var(--accent); --cell-bg: rgba(236,236,240,.06); margin: 0; }
+.heat-grid { position: relative; display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+.heat-grid i {
+  aspect-ratio: 1; border-radius: 3px; background: var(--cell-bg);
+  animation: heat-in .5s var(--ease) both; animation-delay: calc(var(--c) * 12ms);
+  transition: transform .18s var(--ease), filter .18s;
+}
+.heat-grid i:not([style*="--l:0"]) { background: color-mix(in srgb, var(--heat) calc(25% + var(--l) * 18.75%), var(--cell-bg)); }
+.heat-grid i:hover { transform: scale(1.45); filter: brightness(1.35); position: relative; z-index: 1; }
+@keyframes heat-in { from { opacity: 0; transform: scale(.4); } }
+.heat figcaption { margin-top: 14px; font-size: 14px; color: var(--muted); }
+.heat figcaption b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.heat-tip {
+  position: absolute; left: var(--x); top: var(--y); z-index: 3; pointer-events: none;
+  display: flex; flex-direction: column; gap: 2px; max-width: 240px; padding: 8px 11px; border-radius: 9px;
+  background: #ededef; color: #09090b; box-shadow: 0 10px 30px rgba(0,0,0,.45);
+  transform: translate(-50%, calc(-100% - 6px)) scale(.92); opacity: 0; transition: opacity .15s, transform .2s var(--ease);
+}
+.heat-tip.on { opacity: 1; transform: translate(-50%, calc(-100% - 10px)); }
+.heat-tip.below { transform: translate(-50%, 6px) scale(.92); }
+.heat-tip.below.on { transform: translate(-50%, 10px); }
+.heat-tip b { font-size: 13px; font-weight: 650; white-space: nowrap; }
+.heat-tip span { font-size: 12.5px; color: #55555c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .heat-grid i { animation: none; } }

@@ -1,8 +1,10 @@
+import { bindHeat } from '../heat.js';
 // What a profile page does once on screen: its music and the views counter.
 // Nothing decorative runs here.
 
 export function mountProfile(root, design, { preview = false } = {}) {
   bindTabs(root, preview);
+  bindHeat(root);
   if (design.music?.id) bindDeezer(root, design.music);
   if (!preview) bumpViews(root);
 }

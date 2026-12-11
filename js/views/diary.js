@@ -1,6 +1,7 @@
 // Journal: everything the user logged, with stats, a 12-month activity chart, filters and month groups.
 import { currentUser } from '../auth.js';
 import { esc, hq } from '../utils.js';
+import { heatmap, bindHeat } from '../heat.js';
 
 const TYPES = [['', 'Tout'], ['film', 'Films'], ['series', 'Séries'], ['anime', 'Anime'], ['book', 'Livres'], ['music', 'Musique'], ['game', 'Jeux']];
 const TYPE_ONE = { film: 'Film', series: 'Série', anime: 'Anime', book: 'Livre', music: 'Album', game: 'Jeu' };
@@ -29,12 +30,6 @@ export async function renderDiary() {
   const avg = rated.length ? (rated.reduce((s, e) => s + +e.rating, 0) / rated.length).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : '–';
   const count = (t) => rows.filter(e => !t || e.media_type === t).length;
 
-  // last 12 months, oldest first
-  const now = new Date();
-  const months = Array.from({ length: 12 }, (_, k) => new Date(now.getFullYear(), now.getMonth() - 11 + k, 1));
-  const perMonth = months.map(m => rows.filter(e => { const d = when(e); return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth(); }).length);
-  const peak = Math.max(1, ...perMonth);
-
   return `
   <div class="dy">
     <header class="dy-head">
@@ -52,12 +47,7 @@ export async function renderDiary() {
     </header>
 
     ${rows.length ? `
-    <section class="dy-chart" aria-label="Titres consignés par mois, sur 12 mois">
-      ${months.map((m, k) => `
-        <div class="dy-bar${k === 11 ? ' is-now' : ''}${perMonth[k] ? '' : ' is-zero'}" title="${perMonth[k]} en ${m.toLocaleString('fr-FR', { month: 'long', year: 'numeric' })}">
-          <i style="--h:${perMonth[k] / peak}"></i><span>${m.toLocaleString('fr-FR', { month: 'short' }).replace('.', '')}</span>
-        </div>`).join('')}
-    </section>
+    ${heatmap(rows)}
 
     <form class="dy-bar-tools" id="dyTools">
       <div class="dy-types" role="radiogroup" aria-label="Type">
@@ -119,6 +109,7 @@ function listHtml({ type, q, status, sort }) {
 }
 
 export function bindDiary(view) {
+  bindHeat(view);
   const form = view.querySelector('#dyTools');
   const out = view.querySelector('#dyList');
   if (!form) return;

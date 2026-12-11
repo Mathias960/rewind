@@ -200,7 +200,7 @@ function verdictHtml(type, id, media, entry) {
     <form id="logForm" class="vd" novalidate>
       <header class="vd-head">
         ${media.poster ? `<img src="${esc(hq(media.poster, 'w342'))}" alt="">` : ''}
-        <div><p class="vd-kicker">Ton journal</p><h2 class="vd-title">${entry ? 'Ton verdict' : 'Donne ton verdict'}</h2></div>
+        <div><h2 class="vd-title">${entry ? 'Ton verdict' : 'Donne ton verdict'}</h2></div>
       </header>
       <input type="hidden" name="media_type" value="${esc(type)}">
       <input type="hidden" name="media_id" value="${esc(id)}">

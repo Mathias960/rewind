@@ -54,7 +54,7 @@ export async function renderDiary() {
     ${rows.length ? `
     <section class="dy-chart" aria-label="Titres consignés par mois, sur 12 mois">
       ${months.map((m, k) => `
-        <div class="dy-bar${k === 11 ? ' is-now' : ''}" title="${perMonth[k]} en ${m.toLocaleString('fr-FR', { month: 'long', year: 'numeric' })}">
+        <div class="dy-bar${k === 11 ? ' is-now' : ''}${perMonth[k] ? '' : ' is-zero'}" title="${perMonth[k]} en ${m.toLocaleString('fr-FR', { month: 'long', year: 'numeric' })}">
           <i style="--h:${perMonth[k] / peak}"></i><span>${m.toLocaleString('fr-FR', { month: 'short' }).replace('.', '')}</span>
         </div>`).join('')}
     </section>

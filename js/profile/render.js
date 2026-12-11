@@ -60,16 +60,26 @@ export const BADGE_ICON = {
 const badgeSvg = (k, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BADGE_ICON[k]}</svg>`;
 
 /* ── Stats from the journal ──────────────────────────────────── */
+/* ── Stats from the journal ──────────────────────────────────── */
+const SPLIT = [['film', 'Films', '#ff5c78'], ['series', 'Séries', '#a78bfa'], ['anime', 'Anime', '#f472b6'], ['book', 'Livres', '#fb923c'], ['music', 'Albums', '#38bdf8'], ['game', 'Jeux', '#3ddc97']];
 export function stats(list) {
   const rated = list.filter(e => e.rating);
-  const by = (t) => list.filter(e => e.media_type === t).length;
+  const hist = Array.from({ length: 10 }, (_, k) => rated.filter(e => Math.round(+e.rating * 2) === k + 1).length);
+  // longest run of consecutive days with at least one entry
+  const days = [...new Set(list.map(e => (e.watched_on || e.created_at || '').slice(0, 10)).filter(Boolean))].sort();
+  let streak = days.length ? 1 : 0, run = 1;
+  for (let k = 1; k < days.length; k++) {
+    run = (new Date(days[k]) - new Date(days[k - 1])) / 864e5 === 1 ? run + 1 : 1;
+    streak = Math.max(streak, run);
+  }
   return {
     total: list.length,
     avg: rated.length ? rated.reduce((s, e) => s + +e.rating, 0) / rated.length : 0,
+    rated: rated.length,
     reviews: list.filter(e => e.review).length,
     likes: list.filter(e => e.liked).length,
-    split: [['film', 'Films'], ['series', 'Séries'], ['anime', 'Anime'], ['book', 'Livres'], ['music', 'Albums'], ['game', 'Jeux']]
-      .map(([t, l]) => [t, l, by(t)]).filter(([, , c]) => c),
+    hist, streak,
+    split: SPLIT.map(([t, l, c]) => [t, l, list.filter(e => e.media_type === t).length, c]).filter(([, , n]) => n),
   };
 }
 
@@ -81,7 +91,7 @@ export function avatarHtml(p, d, src) {
   return `
     <div class="av pp-av frame-${a.frame} shape-${a.shape} av-${a.size}">
       <div class="av-in">${img ? `<img src="${esc(img)}" alt="">` : `<span>${esc(name[0].toUpperCase())}</span>`}</div>
-      ${a.deco ? `<span class="pp-deco pp-deco-${a.deco ? a.decoSpot : ''}" aria-hidden="true">${esc(a.deco)}</span>` : ''}
+      ${a.deco ? `<span class="pp-deco pp-deco-${a.decoSpot}" aria-hidden="true">${esc(a.deco)}</span>` : ''}
     </div>`;
 }
 
@@ -92,9 +102,11 @@ function bgHtml(d) {
       ${b.mode === 'image' && b.image ? `<img src="${esc(hq(b.image, 'original'))}" alt="">` : ''}
       ${b.mode === 'scene' ? sceneHtml(b.scene) : ''}
       ${b.mode === 'image' || b.mode === 'scene' ? '<i class="pp-dim"></i>' : ''}
-      ${d.fx.particles !== 'none' ? '<i class="pp-particles"></i><i class="pp-particles pp-particles-2"></i>' : ''}
-      ${d.fx.glow ? '<i class="pp-orb"></i><i class="pp-orb pp-orb-2"></i>' : ''}
-    </div></div>`;
+      ${d.fx.glow ? '<i class="pp-aurora"></i><i class="pp-aurora pp-aurora-2"></i><i class="pp-aurora pp-aurora-3"></i>' : ''}
+      ${d.fx.grain ? '<i class="pp-grain-l"></i>' : ''}
+      <i class="pp-vignette"></i>
+    </div>
+    ${d.fx.particles !== 'none' ? '<canvas class="pp-canvas"></canvas>' : ''}</div>`;
 }
 
 function bannerHtml(d) {
@@ -103,15 +115,15 @@ function bannerHtml(d) {
     : b.mode === 'gradient' ? '<i class="pp-b-grad"></i>'
     : b.mode === 'solid' ? '<i class="pp-b-solid"></i>'
     : sceneHtml(b.scene);
-  return `<header class="pp-banner pp-bh-${b.height}">${art}<i class="pp-b-ov"></i><i class="pp-b-fade"></i></header>`;
+  return `<div class="pp-banner pp-bh-${b.height}">${art}<i class="pp-b-ov"></i><i class="pp-b-fade"></i></div>`;
 }
 
 /* ── Widgets ──────────────────────────────────────────────────── */
-const posterCard = (i, extra = '') => `
-  <a class="pw-poster" href="${href(i)}" ${extra}>
-    ${i.poster ? `<img src="${esc(hq(i.poster))}" alt="" loading="lazy">` : '<span class="pw-noposter"></span>'}
-    <span class="pw-poster-t"><b>${esc(i.title)}</b><small>${esc([typeLabel(i.type), i.year].filter(Boolean).join(', '))}</small></span>
-  </a>`;
+const sub = (i) => esc([typeLabel(i.type || i.media_type), i.year].filter(Boolean).join(', '));
+// Poster with an "ambilight": a blurred copy glows behind it
+const glowPoster = (src, alt = '', size = 'w780') => src
+  ? `<span class="pw-glow"><img class="pw-glow-bg" src="${esc(hq(src, 'w342'))}" alt="" aria-hidden="true"><img class="pw-glow-img" src="${esc(hq(src, size))}" alt="${esc(alt)}" loading="lazy"></span>`
+  : '<span class="pw-noposter"></span>';
 
 const W = {
   about(w, { p }) {
@@ -123,74 +135,97 @@ const W = {
   favorites(w) {
     const items = w.data.items;
     if (!items.length) return '';
-    if (w.variant === 'fan') {
-      const n = Math.min(items.length, 6);
-      return `<div class="pw-fan">${items.slice(0, 6).map((i, k) => `
-        <a class="fan" href="${href(i)}" style="--r:${(k - (n - 1) / 2) * 5}deg" data-tilt>
-          ${i.poster ? `<img src="${esc(hq(i.poster))}" alt="${esc(i.title)}" loading="lazy">` : ''}<span class="fan-shine" aria-hidden="true"></span></a>`).join('')}</div>`;
+    if (w.variant === 'fan' || w.variant === 'coverflow') {
+      const list = items.slice(0, w.variant === 'fan' ? 5 : 9);
+      const mid = (list.length - 1) / 2;
+      return `<div class="pw-${w.variant}" style="--n:${list.length}">${list.map((i, k) => `
+        <a class="pw-card" href="${href(i)}" style="--k:${k};--d:${k - mid};--ad:${Math.abs(k - mid)}" title="${esc(i.title)}">
+          ${glowPoster(i.poster, i.title)}<span class="pw-shine" aria-hidden="true"></span>
+          <span class="pw-card-t"><b>${esc(i.title)}</b><small>${sub(i)}</small></span>
+        </a>`).join('')}</div>`;
     }
-    return `<div class="pw-posters pw-${w.variant}">${items.map(i => posterCard(i)).join('')}</div>`;
+    if (w.variant === 'marquee') {
+      const row = items.map(i => `<a class="pw-mq-item" href="${href(i)}" title="${esc(i.title)}">${i.poster ? `<img src="${esc(hq(i.poster, 'w342'))}" alt="${esc(i.title)}" loading="lazy">` : '<span class="pw-noposter"></span>'}</a>`).join('');
+      return `<div class="pw-marquee" style="--n:${items.length}"><div class="pw-mq-track">${row}${row.replaceAll('class="pw-mq-item"', 'class="pw-mq-item" aria-hidden="true" tabindex="-1"')}</div></div>`;
+    }
+    return `<div class="pw-posters pw-grid">${items.map(i => `
+      <a class="pw-poster" href="${href(i)}">${i.poster ? `<img src="${esc(hq(i.poster))}" alt="" loading="lazy">` : '<span class="pw-noposter"></span>'}
+        <span class="pw-poster-t"><b>${esc(i.title)}</b><small>${sub(i)}</small></span></a>`).join('')}</div>`;
   },
   top5(w) {
     const items = w.data.items;
     if (!items.length) return '';
     if (w.variant === 'list') {
       return `<ol class="pw-rank">${items.map((i, k) => `
-        <li><a href="${href(i)}"><b class="pw-rank-n">${k + 1}</b>
+        <li style="--k:${k}"><a href="${href(i)}"><b class="pw-rank-n">${k + 1}</b>
           ${i.poster ? `<img src="${esc(hq(i.poster, 'w342'))}" alt="" loading="lazy">` : '<span class="pw-noposter"></span>'}
-          <span><b>${esc(i.title)}</b><small>${esc([typeLabel(i.type), i.year].filter(Boolean).join(', '))}</small></span></a></li>`).join('')}</ol>`;
+          <span><b>${esc(i.title)}</b><small>${sub(i)}</small></span></a></li>`).join('')}</ol>`;
     }
     return `<ol class="pw-podium">${items.map((i, k) => `
-      <li style="--k:${k}"><a href="${href(i)}">
+      <li style="--k:${k}"><a href="${href(i)}" title="${esc(i.title)}">
+        ${k === 0 ? glowPoster(i.poster, i.title) : i.poster ? `<img src="${esc(hq(i.poster))}" alt="${esc(i.title)}" loading="lazy">` : '<span class="pw-noposter"></span>'}
         <span class="pw-podium-n" aria-hidden="true">${k + 1}</span>
-        ${i.poster ? `<img src="${esc(hq(i.poster))}" alt="${esc(i.title)}" loading="lazy">` : '<span class="pw-noposter"></span>'}
       </a><b>${esc(i.title)}</b></li>`).join('')}</ol>`;
   },
   quote(w) {
     if (!w.data.text) return '';
-    return `<figure class="pw-quote"><blockquote>${esc(w.data.text)}</blockquote>${w.data.author ? `<figcaption>${esc(w.data.author)}</figcaption>` : ''}</figure>`;
+    return `<figure class="pw-quote"><span class="pw-quote-mark" aria-hidden="true">“</span><blockquote>${esc(w.data.text)}</blockquote>${w.data.author ? `<figcaption>${esc(w.data.author)}</figcaption>` : ''}</figure>`;
   },
   gallery(w) {
     if (!w.data.images.length) return '';
-    return `<div class="pw-gallery pw-g-${w.variant}">${w.data.images.map(u => `
+    return `<div class="pw-gallery pw-g-${w.variant}" style="--n:${w.data.images.length}">${w.data.images.map(u => `
       <a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>`;
   },
   socials(w, { p }) {
     const links = (p.links || []).map(linkInfo).filter(Boolean);
     if (!links.length) return '';
     return `<ul class="pw-links">${links.map(l => `
-      <li><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow ugc">
-        <i style="--c:${l.color}" aria-hidden="true">${esc(l.name[0])}</i>
+      <li><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow ugc" style="--c:${l.color}">
+        <i aria-hidden="true">${esc(l.name[0])}</i>
         <span><b>${esc(l.name)}</b>${esc(l.handle)}</span>
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
       </a></li>`).join('')}</ul>`;
   },
   stats(w, { list }) {
     const s = stats(list);
-    const cards = `<div class="pw-stats">
-      <div><b data-count="${s.total}">${s.total}</b><span>titres</span></div>
-      <div><b>${s.avg ? s.avg.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : '–'}</b><span>note moyenne</span></div>
-      <div><b data-count="${s.reviews}">${s.reviews}</b><span>avis</span></div>
-      <div><b data-count="${s.likes}">${s.likes}</b><span>coups de cœur</span></div>
-    </div>`;
-    if (w.variant !== 'bars' || !s.split.length) return cards;
-    return `${cards}
-      <div class="pw-split">
-        <div class="pf-split-bar">${s.split.map(([t, , c]) => `<i class="sp-${t}" style="flex:${c}"></i>`).join('')}</div>
-        <ul>${s.split.map(([t, l, c]) => `<li><i class="sp-${t}"></i>${l}<b>${c}</b></li>`).join('')}</ul>
+    const num = (v, label, icon, dec = 0) => `<div class="pw-num"><i aria-hidden="true">${icon}</i><b data-to="${v}" data-dec="${dec}">${dec ? (+v).toFixed(dec).replace('.', ',') : v}</b><span>${label}</span></div>`;
+    const IC = {
+      total: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5v4M16 5v4"/></svg>',
+      avg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>',
+      rev: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>',
+      like: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 20.5s-8-4.6-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.1c0 5.8-8 10.4-8 10.4z"/></svg>',
+    };
+    const nums = `<div class="pw-nums">${num(s.total, 'titres', IC.total)}${num(s.avg ? +s.avg.toFixed(1) : 0, 'note moyenne', IC.avg, 1)}${num(s.reviews, 'avis', IC.rev)}${num(s.likes, 'coups de cœur', IC.like)}</div>`;
+    if (w.variant === 'cards' || !s.total) return nums;
+    // donut: conic segments, revealed by a rotating mask
+    let acc = 0;
+    const segs = s.split.map(([, , n, c]) => { const a = acc; acc += n / s.total * 100; return `${c} ${a}% ${acc}%`; }).join(', ');
+    const peak = Math.max(1, ...s.hist);
+    return `${nums}
+      <div class="pw-viz">
+        <div class="pw-donut" style="--segs:${segs}">
+          <div class="pw-donut-in"><b data-to="${s.total}">${s.total}</b><span>au journal</span></div>
+        </div>
+        <ul class="pw-legend">${s.split.map(([, l, n, c]) => `<li style="--c:${c}"><i></i>${l}<b>${n}</b><span>${Math.round(n / s.total * 100)} %</span></li>`).join('')}</ul>
+        <div class="pw-hist" aria-label="Répartition des notes">
+          <p>Notes données <small>${s.rated}</small></p>
+          <div class="pw-hist-bars">${s.hist.map((n, k) => `<i style="--h:${n / peak};--k:${k}" title="${n} × ${((k + 1) / 2).toLocaleString('fr-FR')} étoile${k ? 's' : ''}"></i>`).join('')}</div>
+          <div class="pw-hist-scale"><span>½</span><span>5 ★</span></div>
+        </div>
+        ${s.streak > 1 ? `<p class="pw-streak"><b>${s.streak} jours</b> d’affilée, sa meilleure série</p>` : ''}
       </div>`;
   },
   activity(w, { list }) {
     const items = list.slice(0, w.data.count);
     if (!items.length) return '';
     if (w.variant === 'list') {
-      return `<ul class="pw-acts">${items.map(e => `
-        <li><a href="${href(e)}">${e.media_poster ? `<img src="${esc(hq(e.media_poster, 'w342'))}" alt="" loading="lazy">` : '<span class="pw-noposter"></span>'}
+      return `<ul class="pw-acts">${items.map((e, k) => `
+        <li style="--k:${k}"><a href="${href(e)}">${e.media_poster ? `<img src="${esc(hq(e.media_poster, 'w342'))}" alt="" loading="lazy">` : '<span class="pw-noposter"></span>'}
           <span><b>${esc(e.media_title)}</b><small>${esc(typeLabel(e.media_type))}</small></span>
           ${e.rating ? mini(e.rating) : ''}</a></li>`).join('')}</ul>`;
     }
-    return `<div class="pw-posters pw-row">${items.map(e => `
-      <a class="pw-poster" href="${href(e)}">
+    return `<div class="pw-posters pw-row">${items.map((e, k) => `
+      <a class="pw-poster" href="${href(e)}" style="--k:${k}">
         ${e.media_poster ? `<img src="${esc(hq(e.media_poster))}" alt="" loading="lazy">` : '<span class="pw-noposter"></span>'}
         <span class="pw-poster-t"><b>${esc(e.media_title)}</b>${e.rating ? mini(e.rating) : `<small>${esc(typeLabel(e.media_type))}</small>`}</span>
       </a>`).join('')}</div>`;
@@ -221,44 +256,65 @@ function widgetHtml(w, ctx, k) {
   if (!body && !ctx.preview) return '';
   const title = w.title || (w.type === 'favorites' ? KINDS.find(([x]) => x === w.data.kind)?.[1] : WIDGETS[w.type].label);
   return `
-    <section class="pw pw-t-${w.type} pw-${w.size} pw-st-${w.style}${w.visible === 'private' ? ' is-private' : ''}${ctx.selected === w.id ? ' is-selected' : ''}" data-wid="${esc(w.id)}" style="--i:${k}">
+    <section class="pw pw-t-${w.type} pw-${w.size} pw-st-${w.style} pw-v-${w.variant || 'x'}${w.visible === 'private' ? ' is-private' : ''}${ctx.selected === w.id ? ' is-selected' : ''}" data-wid="${esc(w.id)}" style="--i:${k}">
       ${title || w.desc ? `<header class="pw-head"><h2>${esc(title)}</h2>${w.desc ? `<p>${esc(w.desc)}</p>` : ''}</header>` : ''}
       <div class="pw-body">${body || `<p class="pw-empty">${esc(EMPTY[w.type])}</p>`}</div>
       ${w.visible === 'private' ? '<span class="pw-lock" title="Visible seulement par toi">Privé</span>' : ''}
     </section>`;
 }
 
-/* ── Whole page ───────────────────────────────────────────────── */
-// ctx: { p: identity, d: design, list: entries, isMe, preview, selected, avatarSrc }
-export function pageHtml(ctx) {
+/* ── Identity card (Discord-like) ──────────────────────────────── */
+function cardHtml(ctx, bs) {
   const { p, d, list, isMe, preview } = ctx;
   const name = p.display_name || p.username;
-  const bs = badges(p, list).filter(([k]) => !d.badges.hidden.includes(k));
-  const widgets = d.widgets.filter(w => w.on).map((w, k) => widgetHtml(w, ctx, k)).join('');
+  const on = (t) => d.widgets.some(w => w.on && w.type === t);
+  const links = on('socials') ? [] : (p.links || []).map(linkInfo).filter(Boolean);
+  const s = stats(list);
   return `
-  <div class="pp-wrap${preview ? ' pp-preview' : ''}">
-  <div class="pp ${fxClasses(d)}" style="${cssVars(d)}">
-    ${bgHtml(d)}
+  <aside class="pp-card" style="--i:0">
     ${bannerHtml(d)}
-    <section class="pp-id">
-      ${avatarHtml(p, d, ctx.avatarSrc)}
-      <div class="pp-id-text">
-        ${p.status_text ? `<p class="pp-status">${p.status_emoji ? `<span>${esc(p.status_emoji)}</span>` : ''}${esc(p.status_text)}</p>` : ''}
-        <h1 class="pp-name font-${d.name.font} nfx-${d.name.effect}">${esc(name)}</h1>
-        <p class="pp-handle"><span>@${esc(p.username)}</span>${p.pronouns ? `<span>${esc(p.pronouns)}</span>` : ''}</p>
-        ${d.tagline ? `<p class="pp-tagline">${esc(d.tagline)}</p>` : ''}
-        ${bs.length ? `<ul class="pp-badges">${bs.map(([k, label, why]) => `
-          <li class="pp-badge pb-${k}" tabindex="0" aria-label="${esc(label)} : ${esc(why)}">${badgeSvg(k)}<span class="tip"><b>${esc(label)}</b>${esc(why)}</span></li>`).join('')}</ul>` : ''}
+    <div class="pp-card-body">
+      <div class="pp-card-top">
+        ${avatarHtml(p, d, ctx.avatarSrc)}
+        ${p.status_text ? `<p class="pp-status"><span class="pp-status-in">${p.status_emoji ? `<span>${esc(p.status_emoji)}</span>` : ''}${esc(p.status_text)}</span></p>` : ''}
       </div>
+      <h1 class="pp-name font-${d.name.font} nfx-${d.name.effect}" data-text="${esc(name)}">${esc(name)}</h1>
+      <p class="pp-handle"><span>@${esc(p.username)}</span>${p.pronouns ? `<span>${esc(p.pronouns)}</span>` : ''}</p>
+      ${d.tagline ? `<p class="pp-tagline" data-text="${esc(d.tagline)}">${esc(d.tagline)}</p>` : ''}
+      ${bs.length ? `<ul class="pp-badges">${bs.map(([k, label, why], n) => `
+        <li class="pp-badge pb-${k}" tabindex="0" aria-label="${esc(label)} : ${esc(why)}" style="--n:${n}">${badgeSvg(k)}<span class="tip"><b>${esc(label)}</b>${esc(why)}</span></li>`).join('')}</ul>` : ''}
+      ${!on('about') && p.bio ? `<div class="pp-card-sec"><h3>À propos de moi</h3><p class="pp-bio">${esc(p.bio)}</p></div>` : ''}
+      <dl class="pp-mini">
+        <div><dt>Titres</dt><dd data-to="${s.total}">${s.total}</dd></div>
+        <div><dt>Moyenne</dt><dd>${s.avg ? s.avg.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : '–'}</dd></div>
+        <div><dt>Membre depuis</dt><dd>${new Date(p.created_at || Date.now()).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })}</dd></div>
+      </dl>
+      ${links.length ? `<ul class="pp-socials">${links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow ugc" style="--c:${l.color}" title="${esc(l.name)} : ${esc(l.handle)}"><i aria-hidden="true">${esc(l.name[0])}</i><span class="sr-only">${esc(l.name)}</span></a></li>`).join('')}</ul>` : ''}
       ${isMe && !preview ? `
       <div class="pp-actions">
         <button type="button" class="pp-btn pp-btn-main" id="editProfileBtn">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>Personnaliser</button>
-        <button type="button" class="pp-btn" id="signOutBtn" aria-label="Se déconnecter">
+        <button type="button" class="pp-btn" id="signOutBtn" aria-label="Se déconnecter" title="Se déconnecter">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
       </div>` : ''}
-    </section>
-    <div class="pp-grid">${widgets || (preview || isMe ? '<p class="pp-nowidget">Ton profil n’a pas encore de widget. Ajoute-en dans Personnaliser, onglet Widgets.</p>' : '')}</div>
+    </div>
+  </aside>`;
+}
+
+/* ── Whole page ───────────────────────────────────────────────── */
+// ctx: { p: identity, d: design, list: entries, isMe, preview, selected, avatarSrc }
+export function pageHtml(ctx) {
+  const { d, list, isMe, preview, p } = ctx;
+  const bs = badges(p, list).filter(([k]) => !d.badges.hidden.includes(k));
+  const widgets = d.widgets.filter(w => w.on).map((w, k) => widgetHtml(w, ctx, k + 1)).join('');
+  return `
+  <div class="pp-wrap${preview ? ' pp-preview' : ''}">
+  <div class="pp ${fxClasses(d)}${d.fx.intro && !preview ? ' pp-intro' : ''}" style="${cssVars(d)}">
+    ${bgHtml(d)}
+    <div class="pp-layout">
+      ${cardHtml(ctx, bs)}
+      <div class="pp-grid">${widgets || (preview || isMe ? '<p class="pp-nowidget">Ton profil n’a pas encore de widget. Ajoute-en dans Personnaliser, onglet Widgets.</p>' : '')}</div>
+    </div>
   </div>
   </div>`;
 }

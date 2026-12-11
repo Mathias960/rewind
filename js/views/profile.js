@@ -4,6 +4,7 @@ import { pageHtml } from '../profile/render.js';
 import { loadDesigns } from '../profile/store.js';
 
 let page = null; // what the editor needs, kept from the last render
+let shown = null; // design on screen, for the live effects
 
 export async function renderProfile(username) {
   ensureFonts();
@@ -24,10 +25,13 @@ export async function renderProfile(username) {
     if (priv.length) d = { ...d, widgets: designs.draft.widgets.map(w => pub.get(w.id) || (w.visible === 'private' ? w : null)).filter(Boolean) };
   }
   page = isMe ? { profile, list, designs } : null;
+  shown = d;
   return pageHtml({ p: profile, d, list, isMe });
 }
 
 export function bindProfile(view, rerender) {
+  const root = view.querySelector('.pp');
+  if (root && shown) import('../profile/fx.js').then(({ mountFx }) => mountFx(root, shown));
   view.querySelectorAll('.rv-reveal').forEach(b => b.onclick = () => { b.previousElementSibling?.classList.remove('is-spoiler'); b.remove(); });
   view.querySelector('#signOutBtn')?.addEventListener('click', async () => {
     const { signOut } = await import('../auth.js');

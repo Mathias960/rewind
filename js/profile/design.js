@@ -11,7 +11,8 @@ export const FRAMES = [['none', 'Aucun'], ['ring', 'Anneau'], ['neon', 'Néon'],
 export const SHAPES = [['circle', 'Rond'], ['squircle', 'Arrondi'], ['square', 'Carré']];
 export const FONTS = [['default', 'Classique'], ['serif', 'Élégante'], ['mono', 'Machine'], ['hand', 'Manuscrite'], ['arcade', 'Arcade'], ['impact', 'Affiche']];
 export const NAME_FX = [['none', 'Aucun'], ['gradient', 'Dégradé'], ['chrome', 'Chrome'], ['neon', 'Néon'], ['rainbow', 'Arc-en-ciel'], ['outline', 'Contour'], ['glitch', 'Glitch']];
-export const PARTICLES = [['none', 'Aucune'], ['stars', 'Étoiles'], ['snow', 'Neige'], ['petals', 'Pétales'], ['embers', 'Braises'], ['bubbles', 'Bulles']];
+export const PARTICLES = [['none', 'Aucune'], ['stars', 'Étoiles'], ['meteors', 'Étoiles filantes'], ['fireflies', 'Lucioles'], ['snow', 'Neige'], ['petals', 'Pétales'], ['embers', 'Braises'], ['bubbles', 'Bulles']];
+export const SIZES = [['sm', 'Petit'], ['md', 'Large'], ['tall', 'Haut'], ['lg', 'Grand'], ['xl', 'Bandeau']];
 export const BG_MODES = [['solid', 'Uni'], ['gradient', 'Dégradé'], ['image', 'Image'], ['scene', 'Animé']];
 export const BANNER_MODES = [['scene', 'Ambiance'], ['image', 'Image'], ['gradient', 'Dégradé'], ['solid', 'Uni']];
 export const WIDGET_STYLES = [['glass', 'Verre'], ['solid', 'Plein'], ['outline', 'Contour'], ['bare', 'Sans fond']];
@@ -26,15 +27,15 @@ export const COLOR_KEYS = [
 export const KINDS = [['', 'Tout'], ['film', 'Films'], ['series', 'Séries'], ['anime', 'Anime'], ['book', 'Livres'], ['music', 'Musique'], ['game', 'Jeux']];
 const FAV_TITLE = { '': 'Mes coups de cœur', film: 'Mes films préférés', series: 'Mes séries préférées', anime: 'Mes animés préférés', book: 'Mes livres préférés', music: 'Mes albums préférés', game: 'Mes jeux préférés' };
 export const WIDGETS = {
-  about:     { label: 'À propos de moi', hint: 'Ta bio, tes pronoms, ta date d’arrivée.', size: 'half', variants: [] },
-  favorites: { label: 'Mes préférés', hint: 'Films, séries, animés, livres, albums ou jeux.', size: 'full', variants: [['row', 'Rangée'], ['grid', 'Grille'], ['fan', 'Éventail']], max: 12 },
-  top5:      { label: 'Mon top 5', hint: 'Cinq titres, classés.', size: 'full', variants: [['podium', 'Podium'], ['list', 'Liste']], max: 5 },
-  quote:     { label: 'Citation', hint: 'Une réplique ou une phrase qui te ressemble.', size: 'half', variants: [] },
-  gallery:   { label: 'Galerie', hint: 'Jusqu’à 9 images à toi.', size: 'full', variants: [['grid', 'Grille'], ['strip', 'Bandeau']], max: 9 },
-  socials:   { label: 'Réseaux sociaux', hint: 'Tes liens, reconnus automatiquement.', size: 'half', variants: [] },
-  stats:     { label: 'Statistiques', hint: 'Calculées depuis ton journal.', size: 'half', variants: [['cards', 'Chiffres'], ['bars', 'Répartition']] },
-  activity:  { label: 'Activité récente', hint: 'Les derniers titres ajoutés à ton journal.', size: 'full', variants: [['row', 'Affiches'], ['list', 'Liste']] },
-  reviews:   { label: 'Derniers avis', hint: 'Tes derniers avis écrits.', size: 'full', variants: [] },
+  about:     { label: 'À propos de moi', hint: 'Ta bio, tes pronoms, ta date d’arrivée.', size: 'md', variants: [] },
+  favorites: { label: 'Mes préférés', hint: 'Films, séries, animés, livres, albums ou jeux.', size: 'lg', variants: [['fan', 'Éventail'], ['coverflow', 'Coverflow'], ['marquee', 'Défilant'], ['grid', 'Grille']], max: 12 },
+  top5:      { label: 'Mon top 5', hint: 'Cinq titres, classés.', size: 'xl', variants: [['podium', 'Podium'], ['list', 'Liste']], max: 5 },
+  quote:     { label: 'Citation', hint: 'Une réplique ou une phrase qui te ressemble.', size: 'md', variants: [] },
+  gallery:   { label: 'Galerie', hint: 'Jusqu’à 9 images à toi.', size: 'lg', variants: [['grid', 'Mosaïque'], ['strip', 'Bandeau']], max: 9 },
+  socials:   { label: 'Réseaux sociaux', hint: 'Tes liens, reconnus automatiquement.', size: 'sm', variants: [] },
+  stats:     { label: 'Statistiques', hint: 'Calculées depuis ton journal.', size: 'lg', variants: [['full', 'Complet'], ['cards', 'Chiffres seuls']] },
+  activity:  { label: 'Activité récente', hint: 'Les derniers titres ajoutés à ton journal.', size: 'xl', variants: [['row', 'Affiches'], ['list', 'Liste']] },
+  reviews:   { label: 'Derniers avis', hint: 'Tes derniers avis écrits.', size: 'md', variants: [] },
 };
 const DEFAULT_TITLE = { about: 'À propos de moi', top5: 'Mon top 5', quote: 'Citation', gallery: 'Galerie', socials: 'Réseaux', stats: 'Statistiques', activity: 'Activité récente', reviews: 'Derniers avis' };
 export const favTitle = (kind) => FAV_TITLE[kind] || FAV_TITLE[''];
@@ -47,7 +48,7 @@ export function makeWidget(type, extra = {}) {
   return {
     id: newId(), type, on: true, visible: 'public',
     title: type === 'favorites' ? favTitle(extra.data?.kind || '') : DEFAULT_TITLE[type],
-    desc: '', size: meta.size, style: 'glass', variant: meta.variants[0]?.[0] || '',
+    desc: '', size: meta.size, style: type === 'favorites' ? 'bare' : 'glass', variant: meta.variants[0]?.[0] || '',
     data: type === 'favorites' ? { kind: '', items: [] } : type === 'top5' ? { items: [] } : type === 'quote' ? { text: '', author: '' }
       : type === 'gallery' ? { images: [] } : type === 'activity' || type === 'reviews' ? { count: 6 } : {},
     ...extra,
@@ -58,29 +59,29 @@ export function makeWidget(type, extra = {}) {
 const T = (colors, rest) => ({ colors, ...rest });
 export const THEMES = [
   ['default', 'Default Dark', T({ primary: '#e8173c', secondary: '#3b0a14', accent: '#e8173c', text: '#ebebe1', card: '#16160f', border: '#2e2f26' },
-    { bg: { mode: 'solid', solid: '#0b0b07' }, banner: { scene: 'salle' }, surface: { opacity: 78, blur: 14, radius: 16, shadow: 40 }, fx: { particles: 'none', glow: false, glowBorders: false }, name: { effect: 'none' } })],
+    { bg: { mode: 'solid', solid: '#0b0b07' }, banner: { scene: 'salle' }, surface: { opacity: 78, blur: 14, radius: 16, shadow: 40 }, fx: { particles: 'none', glow: false, glowBorders: false, spotlight: true, beam: false }, name: { effect: 'none' } })],
   ['midnight', 'Midnight', T({ primary: '#6366f1', secondary: '#0f172a', accent: '#818cf8', text: '#e2e8f0', card: '#0f1629', border: '#1f2a44' },
-    { bg: { mode: 'gradient', from: '#0b1020', to: '#04060c', angle: 180 }, banner: { scene: 'cosmos' }, surface: { opacity: 70, blur: 18, radius: 18, shadow: 50 }, fx: { particles: 'stars', glow: true, glowBorders: false }, name: { effect: 'gradient' } })],
+    { bg: { mode: 'gradient', from: '#0b1020', to: '#04060c', angle: 180 }, banner: { scene: 'cosmos' }, surface: { opacity: 70, blur: 18, radius: 18, shadow: 50 }, fx: { particles: 'meteors', glow: true, glowBorders: false, spotlight: true, beam: true }, name: { effect: 'gradient' } })],
   ['sakura', 'Sakura', T({ primary: '#ff8fb1', secondary: '#4a1a4a', accent: '#ff8fb1', text: '#fdf2f8', card: '#26101f', border: '#4d2343' },
-    { bg: { mode: 'gradient', from: '#1c0b1f', to: '#0b050c', angle: 180 }, banner: { scene: 'sakura' }, surface: { opacity: 66, blur: 20, radius: 22, shadow: 35 }, fx: { particles: 'petals', glow: true, glowBorders: false }, name: { effect: 'gradient' } })],
+    { bg: { mode: 'gradient', from: '#1c0b1f', to: '#0b050c', angle: 180 }, banner: { scene: 'sakura' }, surface: { opacity: 66, blur: 20, radius: 22, shadow: 35 }, fx: { particles: 'petals', glow: true, glowBorders: false, spotlight: true, beam: false }, name: { effect: 'gradient' } })],
   ['cyberpunk', 'Cyberpunk', T({ primary: '#fcee0a', secondary: '#00f0ff', accent: '#fcee0a', text: '#e6f7ff', card: '#0d0d12', border: '#3a3a10' },
-    { bg: { mode: 'solid', solid: '#07070b' }, banner: { scene: 'neon' }, surface: { opacity: 92, blur: 0, radius: 4, shadow: 60 }, fx: { particles: 'none', glow: true, glowBorders: true }, name: { effect: 'glitch' } })],
+    { bg: { mode: 'solid', solid: '#07070b' }, banner: { scene: 'neon' }, surface: { opacity: 92, blur: 0, radius: 4, shadow: 60 }, fx: { particles: 'none', glow: true, glowBorders: true, spotlight: true, beam: true, grain: true }, name: { effect: 'glitch' } })],
   ['anime', 'Anime', T({ primary: '#ff6b9d', secondary: '#7c5cff', accent: '#7c5cff', text: '#f5f3ff', card: '#1a1530', border: '#3a2f66' },
-    { bg: { mode: 'gradient', from: '#151030', to: '#0a0814', angle: 160 }, banner: { scene: 'synth' }, surface: { opacity: 72, blur: 16, radius: 20, shadow: 45 }, fx: { particles: 'stars', glow: true, glowBorders: false }, name: { effect: 'rainbow' } })],
+    { bg: { mode: 'gradient', from: '#151030', to: '#0a0814', angle: 160 }, banner: { scene: 'synth' }, surface: { opacity: 72, blur: 16, radius: 20, shadow: 45 }, fx: { particles: 'stars', glow: true, glowBorders: false, spotlight: true, beam: true }, name: { effect: 'rainbow' } })],
   ['gothic', 'Gothic', T({ primary: '#9f1239', secondary: '#1a0006', accent: '#be123c', text: '#e7e2dc', card: '#120a0b', border: '#3a1519' },
-    { bg: { mode: 'solid', solid: '#060304' }, banner: { scene: 'noir' }, surface: { opacity: 88, blur: 6, radius: 6, shadow: 70 }, fx: { particles: 'embers', glow: false, glowBorders: false }, name: { effect: 'none', font: 'serif' } })],
+    { bg: { mode: 'solid', solid: '#060304' }, banner: { scene: 'noir' }, surface: { opacity: 88, blur: 6, radius: 6, shadow: 70 }, fx: { particles: 'embers', glow: false, glowBorders: false, spotlight: true, beam: false, grain: true }, name: { effect: 'none', font: 'serif' } })],
   ['neon', 'Neon', T({ primary: '#ff2bd6', secondary: '#22d3ee', accent: '#22d3ee', text: '#f0f9ff', card: '#0b0618', border: '#3b1660' },
-    { bg: { mode: 'gradient', from: '#0d0420', to: '#05020c', angle: 180 }, banner: { scene: 'neon' }, surface: { opacity: 74, blur: 14, radius: 14, shadow: 50 }, fx: { particles: 'none', glow: true, glowBorders: true }, name: { effect: 'neon' } })],
+    { bg: { mode: 'gradient', from: '#0d0420', to: '#05020c', angle: 180 }, banner: { scene: 'neon' }, surface: { opacity: 74, blur: 14, radius: 14, shadow: 50 }, fx: { particles: 'fireflies', glow: true, glowBorders: true, spotlight: true, beam: true }, name: { effect: 'neon' } })],
   ['minimal', 'Minimal', T({ primary: '#e9e9e2', secondary: '#2b2b27', accent: '#e9e9e2', text: '#e9e9e2', card: '#121210', border: '#262622' },
-    { bg: { mode: 'solid', solid: '#0b0b0a' }, banner: { scene: 'none' }, surface: { opacity: 100, blur: 0, radius: 10, shadow: 0 }, fx: { particles: 'none', glow: false, glowBorders: false }, name: { effect: 'none' } })],
+    { bg: { mode: 'solid', solid: '#0b0b0a' }, banner: { scene: 'none' }, surface: { opacity: 100, blur: 0, radius: 10, shadow: 0 }, fx: { particles: 'none', glow: false, glowBorders: false, spotlight: false, beam: false, grain: false }, name: { effect: 'none' } })],
   ['glass', 'Glass', T({ primary: '#a5b4fc', secondary: '#0ea5e9', accent: '#a5b4fc', text: '#f8fafc', card: '#ffffff', border: '#ffffff' },
-    { bg: { mode: 'gradient', from: '#1e1b4b', to: '#0c4a6e', angle: 135 }, banner: { scene: 'aurore' }, surface: { opacity: 8, blur: 28, radius: 24, shadow: 45 }, fx: { particles: 'none', glow: true, glowBorders: false }, name: { effect: 'chrome' } })],
+    { bg: { mode: 'gradient', from: '#1e1b4b', to: '#0c4a6e', angle: 135 }, banner: { scene: 'aurore' }, surface: { opacity: 8, blur: 28, radius: 24, shadow: 45 }, fx: { particles: 'fireflies', glow: true, glowBorders: false, spotlight: true, beam: false }, name: { effect: 'chrome' } })],
   ['sunset', 'Sunset', T({ primary: '#ff7a59', secondary: '#a3245f', accent: '#ffb86b', text: '#fff7ed', card: '#1f0f1a', border: '#4a1d33' },
-    { bg: { mode: 'gradient', from: '#1a0b1e', to: '#0c0610', angle: 180 }, banner: { scene: 'synth' }, surface: { opacity: 74, blur: 16, radius: 18, shadow: 45 }, fx: { particles: 'none', glow: true, glowBorders: false }, name: { effect: 'gradient' } })],
+    { bg: { mode: 'gradient', from: '#1a0b1e', to: '#0c0610', angle: 180 }, banner: { scene: 'synth' }, surface: { opacity: 74, blur: 16, radius: 18, shadow: 45 }, fx: { particles: 'embers', glow: true, glowBorders: false, spotlight: true, beam: false }, name: { effect: 'gradient' } })],
   ['ocean', 'Ocean', T({ primary: '#38bdf8', secondary: '#0c4a6e', accent: '#38bdf8', text: '#e0f2fe', card: '#071c2c', border: '#123a55' },
-    { bg: { mode: 'gradient', from: '#06263d', to: '#020b14', angle: 180 }, banner: { scene: 'ocean' }, surface: { opacity: 70, blur: 18, radius: 18, shadow: 45 }, fx: { particles: 'bubbles', glow: false, glowBorders: false }, name: { effect: 'gradient' } })],
+    { bg: { mode: 'gradient', from: '#06263d', to: '#020b14', angle: 180 }, banner: { scene: 'ocean' }, surface: { opacity: 70, blur: 18, radius: 18, shadow: 45 }, fx: { particles: 'bubbles', glow: false, glowBorders: false, spotlight: true, beam: false }, name: { effect: 'gradient' } })],
   ['cherry', 'Cherry Blossom', T({ primary: '#f43f5e', secondary: '#fda4af', accent: '#fb7185', text: '#fff1f2', card: '#241016', border: '#4c1d2a' },
-    { bg: { mode: 'gradient', from: '#2a0f18', to: '#0d0508', angle: 200 }, banner: { scene: 'sakura' }, surface: { opacity: 76, blur: 14, radius: 20, shadow: 40 }, fx: { particles: 'petals', glow: false, glowBorders: false }, name: { effect: 'none', font: 'hand' } })],
+    { bg: { mode: 'gradient', from: '#2a0f18', to: '#0d0508', angle: 200 }, banner: { scene: 'sakura' }, surface: { opacity: 76, blur: 14, radius: 20, shadow: 40 }, fx: { particles: 'petals', glow: false, glowBorders: false, spotlight: true, beam: false }, name: { effect: 'none', font: 'hand' } })],
 ];
 
 /* ── Defaults ─────────────────────────────────────────────────── */
@@ -95,8 +96,10 @@ export function defaults() {
     banner: { mode: 'scene', scene: 'salle', image: '', x: 50, y: 40, zoom: 100, overlay: '#000000', overlayAlpha: 0, from: '#e8173c', to: '#0b0b07', angle: 135, solid: '#1d1d17', height: 'md' },
     avatar: { frame: 'none', shape: 'circle', size: 'lg', deco: '', decoSpot: 'tr' },
     surface: { opacity: 78, blur: 14, radius: 16, shadow: 40 },
-    fx: { particles: 'none', glow: false, depth: true, glowBorders: false, motion: true, hover: true },
+    fx: { particles: 'none', density: 60, mouse: true, glow: false, depth: true, glowBorders: false, motion: true, hover: true,
+      spotlight: true, beam: false, tilt: true, grain: false, typing: true, intro: true },
     layout: { columns: 2, width: 'normal', align: 'left' },
+    autoColors: true,
     badges: { hidden: [] },
     widgets: [],
   };
@@ -133,7 +136,7 @@ function widget(w) {
     id: /^[a-z0-9]{2,24}$/i.test(w.id || '') ? w.id : newId(), type: w.type, on: bool(w.on, true),
     visible: w.visible === 'private' ? 'private' : 'public',
     title: str(w.title, 60), desc: str(w.desc, 160),
-    size: w.size === 'half' ? 'half' : 'full', style: one(WIDGET_STYLES, w.style),
+    size: SIZES.some(([k]) => k === w.size) ? w.size : w.size === 'half' ? 'md' : w.size === 'full' ? 'xl' : meta.size, style: one(WIDGET_STYLES, w.style),
     variant: meta.variants.length ? one(meta.variants, w.variant) : '', data,
   };
 }
@@ -159,9 +162,12 @@ export function normalise(raw) {
       deco: str(r.avatar?.deco, 16), decoSpot: one(DECO_SPOTS, r.avatar?.decoSpot) },
     surface: { opacity: num(r.surface?.opacity, 0, 100, d.surface.opacity), blur: num(r.surface?.blur, 0, 40, d.surface.blur),
       radius: num(r.surface?.radius, 0, 32, d.surface.radius), shadow: num(r.surface?.shadow, 0, 100, d.surface.shadow) },
-    fx: { particles: one(PARTICLES, r.fx?.particles), glow: bool(r.fx?.glow, false), depth: bool(r.fx?.depth, true),
-      glowBorders: bool(r.fx?.glowBorders, false), motion: bool(r.fx?.motion, true), hover: bool(r.fx?.hover, true) },
+    fx: { particles: one(PARTICLES, r.fx?.particles), density: num(r.fx?.density, 10, 100, 60), mouse: bool(r.fx?.mouse, true),
+      glow: bool(r.fx?.glow, false), depth: bool(r.fx?.depth, true), glowBorders: bool(r.fx?.glowBorders, false),
+      motion: bool(r.fx?.motion, true), hover: bool(r.fx?.hover, true), spotlight: bool(r.fx?.spotlight, true), beam: bool(r.fx?.beam, false),
+      tilt: bool(r.fx?.tilt, true), grain: bool(r.fx?.grain, false), typing: bool(r.fx?.typing, true), intro: bool(r.fx?.intro, true) },
     layout: { columns: r.layout?.columns === 1 ? 1 : 2, width: r.layout?.width === 'wide' ? 'wide' : 'normal', align: r.layout?.align === 'center' ? 'center' : 'left' },
+    autoColors: bool(r.autoColors, false),
     badges: { hidden: Array.isArray(r.badges?.hidden) ? r.badges.hidden.filter(x => typeof x === 'string').slice(0, 20) : [] },
     widgets: Array.isArray(r.widgets) ? r.widgets.map(widget).filter(Boolean).slice(0, 24) : [],
   };
@@ -180,8 +186,8 @@ export function fromLegacy(p) {
   const favs = (p.favorites || []).map(item).filter(Boolean);
   d.widgets = [
     makeWidget('about'),
-    makeWidget('stats', { variant: 'bars' }),
-    ...(favs.length ? [makeWidget('favorites', { variant: 'fan', title: 'Ma vitrine', data: { kind: '', items: favs } })] : []),
+    makeWidget('stats'),
+    ...(favs.length ? [makeWidget('favorites', { variant: 'fan', style: 'bare', title: 'Ma vitrine', data: { kind: '', items: favs } })] : []),
     ...((p.links || []).length ? [makeWidget('socials')] : []),
     makeWidget('activity'),
     makeWidget('reviews'),
@@ -231,5 +237,38 @@ export function cssVars(d) {
 
 export const fxClasses = (d) => [
   `pp-fx-${d.fx.particles}`, d.fx.glow && 'pp-glow', d.fx.depth && 'pp-depth', d.fx.glowBorders && 'pp-glowb',
-  !d.fx.motion && 'pp-still', d.fx.hover && 'pp-hover', `pp-w-${d.layout.width}`, `pp-cols-${d.layout.columns}`, `pp-align-${d.layout.align}`,
+  !d.fx.motion && 'pp-still', d.fx.hover && 'pp-hover', d.fx.spotlight && 'pp-spot', d.fx.beam && 'pp-beam', d.fx.grain && 'pp-grain', `pp-w-${d.layout.width}`, `pp-cols-${d.layout.columns}`, `pp-align-${d.layout.align}`,
 ].filter(Boolean).join(' ');
+
+/* ── Colour helpers: one main colour can drive the whole palette ─ */
+export function hexToHsl(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, s = 0;
+  if (d) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  return [h, s * 100, l * 100];
+}
+export function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))))).toString(16).padStart(2, '0');
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+// Build a coherent dark palette (cards, borders, text, background) from one colour
+export function derive(hex) {
+  const [h, s] = hexToHsl(hex);
+  const ss = Math.min(s, 70);
+  return {
+    colors: { primary: hex, accent: hex, secondary: hslToHex((h + 330) % 360, Math.min(s, 80), 30), text: hslToHex(h, 20, 93),
+      card: hslToHex(h, ss * .45, 9), border: hslToHex(h, ss * .5, 20), name: '#ffffff', handle: hslToHex(h, 12, 64) },
+    bg: { solid: hslToHex(h, ss * .4, 5), from: hslToHex(h, ss * .55, 11), to: hslToHex(h, ss * .3, 4) },
+  };
+}
+export const PALETTES = [
+  ['Rewind', '#e8173c'], ['Lilas', '#a78bfa'], ['Menthe', '#34d399'], ['Lagon', '#22d3ee'], ['Azur', '#3b82f6'], ['Rose', '#f472b6'],
+  ['Mandarine', '#fb923c'], ['Or', '#f5b82e'], ['Cerise', '#e11d48'], ['Acide', '#a3e635'], ['Indigo', '#6366f1'], ['Corail', '#ff6b6b'],
+];

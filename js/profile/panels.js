@@ -5,7 +5,7 @@ import { esc, hq } from '../utils.js';
 import { typeLabel } from '../views/ui.js';
 import {
   SCENES, FRAMES, SHAPES, FONTS, NAME_FX, PARTICLES, BG_MODES, BANNER_MODES, WIDGET_STYLES, DECO_SPOTS,
-  COLOR_KEYS, KINDS, WIDGETS, THEMES, makeWidget, favTitle, applyTheme,
+  COLOR_KEYS, KINDS, WIDGETS, THEMES, SIZES, PALETTES, makeWidget, favTitle, applyTheme, derive, hexToHsl, hslToHex,
 } from './design.js';
 import { avatarHtml, badges, BADGE_ICON } from './render.js';
 import { checkFile, resized, upload } from './store.js';
@@ -28,8 +28,12 @@ const seg = (S, path, opts, label) => `
 const range = (S, path, label, min, max, unit = '', step = 1) => `
   <label class="pe-range"><span class="pe-label">${label}<output>${at(S, path)}${unit}</output></span>
     <input type="range" data-k="${path}" data-unit="${unit}" min="${min}" max="${max}" step="${step}" value="${at(S, path)}"></label>`;
+// A colour row: the swatch opens an inline picker (see bindColor)
 const color = (S, path, label) => `
-  <label class="pe-color"><input type="color" data-k="${path}" value="${at(S, path)}"><span><b>${label}</b><code>${at(S, path)}</code></span></label>`;
+  <div class="pe-cl" data-color="${path}" style="--c:${at(S, path)}">
+    <button type="button" class="pe-cl-btn" aria-expanded="false"><i aria-hidden="true"></i><span><b>${label}</b><code>${at(S, path).toUpperCase()}</code></span>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>`;
 const toggle = (S, path, label, hint = '') => `
   <label class="pe-toggle"><input type="checkbox" data-k="${path}"${at(S, path) ? ' checked' : ''}><i class="pe-sw" aria-hidden="true"></i>
     <span><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</span></label>`;
@@ -100,7 +104,10 @@ export const RENDER = {
     ${h('Effet du nom')}
     ${tiles(S, 'design.name.effect', NAME_FX, (k) => `<b class="nfx-${k}" data-name>${esc(S.identity.display_name || S.identity.username)}</b>`, 'pe-tiles-text')}
     ${h('Mise en page')}
-    ${seg(S, 'design.layout.align', [['left', 'À gauche'], ['center', 'Centrée']], 'En-tête')}
+    <div class="pe-tiles pe-tiles-layout" role="radiogroup" aria-label="Disposition">
+      ${[[2, 'Carte à côté'], [1, 'Carte en haut']].map(([k, l]) => `<label class="pe-tile"><input type="radio" name="design.layout.columns" data-k="design.layout.columns" value="${k}"${S.design.layout.columns === k ? ' checked' : ''}>
+        <span class="pe-tile-art pe-lay pe-lay-${k}"><i></i><i></i><i></i><i></i></span><span class="pe-tile-name">${l}</span></label>`).join('')}
+    </div>
     ${seg(S, 'design.layout.width', [['normal', 'Normale'], ['wide', 'Large']], 'Largeur de page')}
     ${h('Surfaces', 'cartes et widgets')}
     ${range(S, 'design.surface.opacity', 'Opacité', 0, 100, '%')}
@@ -140,12 +147,25 @@ export const RENDER = {
   colors: (S) => {
     const bg = S.design.bg;
     return `
-    ${h('Palette')}
-    <div class="pe-colors">${COLOR_KEYS.map(([k, l]) => color(S, `design.colors.${k}`, l)).join('')}</div>
+    ${h('Palettes', 'un clic, tout s’accorde')}
+    <div class="pe-pals">${PALETTES.map(([l, hex]) => { const d = derive(hex); return `
+      <button type="button" class="pe-pal${S.design.colors.primary === hex ? ' on' : ''}" data-pal="${hex}" title="${l}" style="--a:${hex};--b:${d.colors.secondary};--c:${d.colors.card};--d:${d.bg.from}">
+        <i></i><span>${l}</span></button>`; }).join('')}</div>
+    ${h('Ta couleur')}
+    <div class="pe-cl pe-cl-main is-open" data-color="design.colors.primary" style="--c:${S.design.colors.primary}"></div>
+    ${toggle(S, 'design.autoColors', 'Accorder toute la palette', 'Cartes, bordures, texte et fond suivent ta couleur.')}
+    <details class="pe-more"${S.design.autoColors ? '' : ' open'}><summary>Régler chaque couleur</summary>
+      <div class="pe-cls">${COLOR_KEYS.filter(([k]) => k !== 'primary').map(([k, l]) => color(S, `design.colors.${k}`, l)).join('')}
+        ${color(S, 'design.colors.name', 'Nom affiché')}${color(S, 'design.colors.handle', 'Pseudo')}</div>
+    </details>
     ${h('Fond de la page')}
-    ${seg(S, 'design.bg.mode', BG_MODES, 'Type')}
-    ${bg.mode === 'solid' ? `<div class="pe-colors">${color(S, 'design.bg.solid', 'Couleur')}</div>` : ''}
-    ${bg.mode === 'gradient' ? `<div class="pe-colors">${color(S, 'design.bg.from', 'Départ')}${color(S, 'design.bg.to', 'Arrivée')}</div>${range(S, 'design.bg.angle', 'Angle', 0, 360, '°')}` : ''}
+    <div class="pe-tiles pe-tiles-bg" role="radiogroup" aria-label="Type de fond">
+      ${BG_MODES.map(([k, l]) => `<label class="pe-tile"><input type="radio" name="design.bg.mode" data-k="design.bg.mode" value="${k}"${bg.mode === k ? ' checked' : ''}>
+        <span class="pe-tile-art pe-bgm-${k}" style="--s:${bg.solid};--f:${bg.from};--t:${bg.to};--g:${bg.angle}deg">${k === 'scene' ? sceneArt(bg.scene === 'none' ? 'cosmos' : bg.scene) : k === 'image' && bg.image ? `<img src="${esc(bg.image)}" alt="">` : ''}</span><span class="pe-tile-name">${l}</span></label>`).join('')}
+    </div>
+    ${bg.mode === 'solid' ? `<div class="pe-cls">${color(S, 'design.bg.solid', 'Couleur du fond')}</div>` : ''}
+    ${bg.mode === 'gradient' ? `<div class="pe-gradbar" style="background:linear-gradient(90deg, ${bg.from}, ${bg.to})"></div>
+      <div class="pe-cls">${color(S, 'design.bg.from', 'Départ')}${color(S, 'design.bg.to', 'Arrivée')}</div>${range(S, 'design.bg.angle', 'Angle', 0, 360, '°')}` : ''}
     ${bg.mode === 'image' ? `<div class="pe-row"><button type="button" class="pp-btn" data-act="bg-upload">${bg.image ? 'Changer l’image' : 'Envoyer une image'}</button>${bg.image ? '<button type="button" class="pp-btn" data-act="bg-clear">Retirer</button>' : ''}</div>${range(S, 'design.bg.dim', 'Assombrir', 0, 90, '%')}` : ''}
     ${bg.mode === 'scene' ? `${tiles(S, 'design.bg.scene', SCENES, sceneArt, 'pe-tiles-scene')}${range(S, 'design.bg.dim', 'Assombrir', 0, 90, '%')}` : ''}`;
   },
@@ -182,14 +202,13 @@ export const RENDER = {
 
   sections: (S) => `
     ${h('Disposition')}
-    ${seg(S, 'design.layout.columns', [['1', 'Une colonne'], ['2', 'Deux colonnes']], 'Colonnes')}
     ${h('Ordre des sections', 'fais glisser pour réorganiser')}
     ${S.design.widgets.length ? `<ol class="pe-sort" id="sortList">${S.design.widgets.map((w, i) => `
       <li class="pe-sort-item${w.on ? '' : ' is-off'}" data-i="${i}">
         <span class="pe-grip" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
         <input type="text" data-k="design.widgets.${i}.title" maxlength="60" value="${esc(w.title)}" placeholder="${esc(WIDGETS[w.type].label)}" aria-label="Titre de la section">
         <div class="pe-sort-tools">
-          <button type="button" class="pe-mini${w.size === 'half' ? ' on' : ''}" data-size="${i}" title="${w.size === 'half' ? 'Demi-largeur' : 'Pleine largeur'}" aria-label="Changer la largeur">${w.size === 'half' ? '½' : '1'}</button>
+          <button type="button" class="pe-mini pe-size" data-size="${i}" title="Taille : ${SIZES.find(([k]) => k === w.size)[1]}. Cliquer pour changer" aria-label="Taille : ${SIZES.find(([k]) => k === w.size)[1]}"><i class="pe-sz pe-sz-${w.size}"></i></button>
           <button type="button" class="pe-mini" data-move="${i}" data-dir="-1" aria-label="Monter"${i ? '' : ' disabled'}>↑</button>
           <button type="button" class="pe-mini" data-move="${i}" data-dir="1" aria-label="Descendre"${i < S.design.widgets.length - 1 ? '' : ' disabled'}>↓</button>
           <label class="pe-toggle pe-toggle-sm" title="Afficher"><input type="checkbox" data-k="design.widgets.${i}.on"${w.on ? ' checked' : ''}><i class="pe-sw" aria-hidden="true"></i><span class="sr-only">Afficher</span></label>
@@ -203,14 +222,31 @@ export const RENDER = {
         <span class="pe-theme-art">${sceneArt(t.banner.scene)}<i></i><i></i><i></i></span><b>${esc(l)}</b></button>`).join('')}</div>`,
 
   effects: (S) => `
-    ${h('Particules')}
-    ${tiles(S, 'design.fx.particles', PARTICLES, (k) => `<span class="pe-pt pe-pt-${k}"></span>`, 'pe-tiles-pt')}
-    ${h('Effets')}
-    ${toggle(S, 'design.fx.glow', 'Lueur d’ambiance', 'Halos de couleur derrière la page.')}
-    ${toggle(S, 'design.fx.depth', 'Profondeur', 'Ombres en couches sur les widgets.')}
-    ${toggle(S, 'design.fx.glowBorders', 'Bordures lumineuses', 'Un liseré de ta couleur d’accent.')}
-    ${toggle(S, 'design.fx.hover', 'Effets au survol', 'Les widgets se soulèvent sous la souris.')}
-    ${toggle(S, 'design.fx.motion', 'Animations', 'Ambiances, cadres et particules animés. Toujours coupés si ton système demande moins d’animations.')}`,
+    ${h('Particules', 'elles fuient ta souris')}
+    <div class="pe-tiles pe-tiles-pt" role="radiogroup" aria-label="Particules">
+      ${PARTICLES.map(([k, l]) => `<label class="pe-tile"><input type="radio" name="design.fx.particles" data-k="design.fx.particles" value="${k}"${S.design.fx.particles === k ? ' checked' : ''}>
+        <span class="pe-tile-art pe-pt-art">${k === 'none' ? '<span class="pe-pt-none">Aucune</span>' : `<canvas data-pt="${k}"></canvas>`}</span><span class="pe-tile-name">${l}</span></label>`).join('')}
+    </div>
+    ${S.design.fx.particles !== 'none' ? `${range(S, 'design.fx.density', 'Quantité', 10, 100, '%')}${toggle(S, 'design.fx.mouse', 'Réagir à la souris', 'Les particules s’écartent sur ton passage.')}` : ''}
+    ${h('Effets', 'survole pour voir')}
+    <div class="pe-fx">${[
+      ['spotlight', 'Projecteur', 'Un halo suit ta souris sur les cartes.'],
+      ['beam', 'Bordure animée', 'Un trait de lumière fait le tour de tes cartes.'],
+      ['tilt', 'Inclinaison 3D', 'Les cartes s’inclinent sous la souris.'],
+      ['glow', 'Aurore', 'Des voiles de couleur dérivent derrière la page.'],
+      ['intro', 'Entrée animée', 'Le profil apparaît en cascade à l’ouverture.'],
+      ['typing', 'Texte tapé', 'Ta petite phrase s’écrit lettre par lettre.'],
+      ['glowBorders', 'Liseré néon', 'Bordures et halo de ta couleur.'],
+      ['grain', 'Grain de film', 'Une texture argentique très légère.'],
+      ['depth', 'Profondeur', 'Ombres en couches sous les widgets.'],
+      ['hover', 'Soulèvement', 'Les widgets montent au survol.'],
+    ].map(([k, l, d]) => `
+      <label class="pe-fx-tile${S.design.fx[k] ? ' on' : ''}">
+        <input type="checkbox" data-k="design.fx.${k}"${S.design.fx[k] ? ' checked' : ''}>
+        <span class="pe-fx-demo demo-${k}" aria-hidden="true"><i></i><i></i></span>
+        <span class="pe-fx-txt"><b>${l}</b><small>${d}</small></span><i class="pe-sw" aria-hidden="true"></i>
+      </label>`).join('')}</div>
+    ${toggle(S, 'design.fx.motion', 'Animations', 'Coupe toutes les animations du profil. Elles le sont toujours si ton système demande moins d’animations.')}`,
 };
 
 /* ── One widget's settings ────────────────────────────────────── */
@@ -225,7 +261,10 @@ function widgetEditor(S, w, ctx) {
     ${text(S, `${p}.title`, 'Titre', 60, meta.label)}
     ${text(S, `${p}.desc`, 'Description', 160, 'Une ligne sous le titre (facultatif)')}
     ${seg(S, `${p}.visible`, [['public', 'Tout le monde'], ['private', 'Moi seulement']], 'Visibilité')}
-    ${seg(S, `${p}.size`, [['full', 'Pleine largeur'], ['half', 'Demi-largeur']], 'Taille')}
+    <div class="pe-field"><span class="pe-label">Taille dans la grille</span>
+      <div class="pe-seg pe-seg-size" role="radiogroup" aria-label="Taille">
+        ${SIZES.map(([k, l]) => `<label><input type="radio" name="${p}.size" data-k="${p}.size" value="${k}"${w.size === k ? ' checked' : ''}><span><i class="pe-sz pe-sz-${k}"></i>${l}</span></label>`).join('')}
+      </div></div>
     ${seg(S, `${p}.style`, WIDGET_STYLES, 'Apparence')}
     ${meta.variants.length ? seg(S, `${p}.variant`, meta.variants, 'Présentation') : ''}
     ${toggle(S, `${p}.on`, 'Afficher ce widget')}
@@ -298,6 +337,13 @@ export function bindPanel(id, el, api) {
   if (id === 'widgets' && wi >= 0) bindWidget(el, api, wi);
   if (id === 'sections') bindSort(el, api);
   if (id === 'identity') bindUsername(el, api);
+  el.querySelectorAll('[data-color]').forEach(row => bindColor(row, api));
+  el.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => api.mutate(d => {
+    const x = derive(b.dataset.pal);
+    Object.assign(d.colors, x.colors); Object.assign(d.bg, x.bg); d.autoColors = true; d.theme = 'custom';
+  }));
+  if (id === 'effects') import('./fx.js').then(({ particles }) => el.querySelectorAll('canvas[data-pt]').forEach(c =>
+    particles(c, c.dataset.pt, { density: 45, color: api.state.design.colors.accent, mouse: true })));
 }
 
 let lastSearch = { id: '', q: '' };
@@ -363,7 +409,8 @@ function bindSort(el, api) {
     [d.widgets[k], d.widgets[j]] = [d.widgets[j], d.widgets[k]];
   }));
   el.querySelectorAll('[data-size]').forEach(b => b.onclick = () => api.mutate(d => {
-    const w = d.widgets[+b.dataset.size]; w.size = w.size === 'half' ? 'full' : 'half';
+    const w = d.widgets[+b.dataset.size];
+    w.size = SIZES[(SIZES.findIndex(([k]) => k === w.size) + 1) % SIZES.length][0];
   }));
   const list = el.querySelector('#sortList');
   if (!list) return;
@@ -420,4 +467,80 @@ function bindUsername(el, api) {
       out.className = free ? 'is-ok' : 'is-bad';
     }, 350);
   });
+}
+
+/* ── Colour picker: saturation/brightness square, hue strip, hex field ─ */
+function hsvToHex(h, sv, v) {
+  const l = v * (1 - sv / 2), s = l === 0 || l === 1 ? 0 : (v - l) / Math.min(l, 1 - l);
+  return hslToHex(h, s * 100, l * 100);
+}
+function hexToHsv(hex) {
+  const [h, s, l] = hexToHsl(hex).map((x, i) => (i ? x / 100 : x));
+  const v = l + s * Math.min(l, 1 - l);
+  return [h, v ? 2 * (1 - l / v) : 0, v];
+}
+const SUGGEST = ['#ffffff', '#e8173c', '#ff6b6b', '#fb923c', '#f5b82e', '#a3e635', '#34d399', '#22d3ee', '#3b82f6', '#6366f1', '#a78bfa', '#f472b6', '#0b0b07'];
+function bindColor(row, api) {
+  const path = row.dataset.color;
+  const get = () => path.split('.').reduce((o, k) => o[k], api.state);
+  const main = row.classList.contains('pe-cl-main');
+  const btn = row.querySelector('.pe-cl-btn');
+  let box = null;
+  const open = () => {
+    let [h, sv, v] = hexToHsv(get());
+    box = document.createElement('div');
+    box.className = 'pe-pick';
+    box.innerHTML = `
+      <div class="pe-pick-sv" tabindex="0" role="slider" aria-label="Saturation et luminosité"><i></i></div>
+      <input type="range" class="pe-pick-h" min="0" max="359" value="${Math.round(h)}" aria-label="Teinte">
+      <div class="pe-pick-row"><span class="pe-pick-now"></span><input type="text" class="pe-pick-hex" maxlength="7" spellcheck="false" aria-label="Code couleur"></div>
+      <div class="pe-pick-sw">${SUGGEST.map(c => `<button type="button" style="--c:${c}" data-c="${c}" aria-label="${c}"></button>`).join('')}</div>`;
+    row.append(box);
+    const area = box.querySelector('.pe-pick-sv'), dot = area.querySelector('i'), hue = box.querySelector('.pe-pick-h'), hex = box.querySelector('.pe-pick-hex'), now = box.querySelector('.pe-pick-now');
+    const paint = (fromHex) => {
+      const c = hsvToHex(h, sv, v);
+      area.style.setProperty('--h', h);
+      dot.style.left = `${sv * 100}%`; dot.style.top = `${(1 - v) * 100}%`;
+      now.style.background = c; row.style.setProperty('--c', c);
+      if (!fromHex) hex.value = c.toUpperCase();
+      row.querySelector('code') && (row.querySelector('code').textContent = c.toUpperCase());
+      return c;
+    };
+    const commit = () => {
+      const c = paint();
+      if (main && api.state.design.autoColors) {
+        const x = derive(c);
+        api.patch((d) => { Object.assign(d.colors, x.colors); Object.assign(d.bg, x.bg); }, path);
+      } else api.set(path, c);
+    };
+    const fromPtr = (e) => {
+      const r = area.getBoundingClientRect();
+      sv = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      v = 1 - Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+      commit();
+    };
+    area.addEventListener('pointerdown', (e) => { area.setPointerCapture(e.pointerId); fromPtr(e); area.onpointermove = fromPtr; });
+    area.addEventListener('pointerup', () => { area.onpointermove = null; });
+    area.addEventListener('keydown', (e) => {
+      const m = { ArrowLeft: [-.03, 0], ArrowRight: [.03, 0], ArrowUp: [0, .03], ArrowDown: [0, -.03] }[e.key];
+      if (!m) return;
+      e.preventDefault(); sv = Math.min(1, Math.max(0, sv + m[0])); v = Math.min(1, Math.max(0, v + m[1])); commit();
+    });
+    hue.addEventListener('input', (e) => { e.stopPropagation(); h = +hue.value; commit(); });
+    hex.addEventListener('input', (e) => {
+      e.stopPropagation();
+      const val = hex.value.trim().replace(/^#?/, '#');
+      if (!/^#[0-9a-f]{6}$/i.test(val)) return;
+      [h, sv, v] = hexToHsv(val.toLowerCase()); hue.value = Math.round(h); paint(true); commit();
+    });
+    box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { [h, sv, v] = hexToHsv(b.dataset.c); hue.value = Math.round(h); commit(); });
+    paint();
+  };
+  if (main) { open(); return; }
+  btn.onclick = () => {
+    const isOpen = !!row.querySelector('.pe-pick');
+    row.closest('.pe-panel')?.querySelectorAll('.pe-cl:not(.pe-cl-main) .pe-pick').forEach(b => { b.parentElement.querySelector('.pe-cl-btn').setAttribute('aria-expanded', 'false'); b.remove(); });
+    box = null;
+    if (!isOpen) { open(); btn.setAttribute('aria-expanded', 'true'); }
+  };
 }

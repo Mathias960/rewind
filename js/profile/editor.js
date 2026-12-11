@@ -3,6 +3,7 @@
 import { esc } from '../utils.js';
 import { defaults, normalise } from './design.js';
 import { pageHtml } from './render.js';
+import { mountFx } from './fx.js';
 import { PANELS, RENDER, bindPanel } from './panels.js';
 import { saveDraft, publish, identityOf } from './store.js';
 
@@ -86,6 +87,8 @@ export function openEditor({ profile, list, designs, onPublished }) {
       if (select !== undefined) selected = select;
       refresh(true);
     },
+    // continuous change to several fields at once (one undo step per gesture), panel kept as is
+    patch(fn, key) { record(key); fn(S.design); clean(); refresh(false); },
     replaceDesign(d) { record(''); S.design = d; refresh(true); },
     select(id) { selected = id; if (panel !== 'widgets') panel = 'widgets'; refresh(true); },
     renderPanel: () => renderPanel(),
@@ -98,7 +101,9 @@ export function openEditor({ profile, list, designs, onPublished }) {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
       const y = $('#peStage').scrollTop;
+      const keep = frame.querySelector('.pp-canvas');
       frame.innerHTML = pageHtml({ p: identityView(), d: S.design, list, isMe: true, preview: true, selected });
+      mountFx(frame.querySelector('.pp'), S.design, { preview: true, keep });
       frame.className = `pe-frame pe-${device}`;
       $('#peStage').scrollTop = y;
     });

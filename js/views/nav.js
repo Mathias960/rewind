@@ -42,10 +42,6 @@ export function renderNav() {
     </div>
     <div class="nv-sub">
       <nav class="nv-tabs" aria-label="Catégories">${tabs}</nav>
-      <div class="ticker" aria-label="Tendances du jour">
-        <span class="ticker-label">Tendances du jour</span>
-        <div class="ticker-view"><div class="ticker-track" id="ticker"></div></div>
-      </div>
     </div>
   </header>`;
 }
@@ -66,24 +62,8 @@ async function loadMe(nav) {
   me.querySelector('.nv-me-txt').innerHTML = `<b>${esc(name)}</b><small>${p.status_text ? `${esc(p.status_emoji || '')} ${esc(p.status_text)}` : `@${esc(p.username)}`}</small>`;
 }
 
-// Today's trending titles, looping. TMDB's daily trending list changes every day.
-async function loadTicker(nav) {
-  const { list } = await import('../api/tmdb.js');
-  const items = (await list('trending')).slice(0, 18);
-  if (!items.length) return;
-  const row = items.map(i => `
-    <a class="tick" href="#/m/${esc(i.type)}/${esc(String(i.id))}" tabindex="-1">
-      <img src="${esc(i.poster.replace(/\/w\d+\//, '/w185/'))}" alt="" loading="lazy">
-      <span>${esc(i.title)}</span>${i.score ? `<b>${i.score.toFixed(1)}</b>` : ''}
-    </a>`).join('');
-  const track = nav.querySelector('#ticker');
-  track.innerHTML = row + row.replaceAll('class="tick"', 'class="tick" aria-hidden="true"');
-  track.style.setProperty('--dur', `${items.length * 4.5}s`);
-}
-
 export function bindNav(nav) {
   loadMe(nav);
-  loadTicker(nav);
   window.addEventListener('profile-updated', () => loadMe(nav));
 
   const markActive = () => {

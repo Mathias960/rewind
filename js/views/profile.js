@@ -25,6 +25,14 @@ export async function renderProfile(username) {
 export function bindProfile(view, rerender) {
   const root = view.querySelector('.pf');
   if (root && shown) import('../profile/fx.js').then(({ mountProfile }) => mountProfile(root, shown));
+  // the bar at the top takes this profile's colours until the next page
+  const nav = document.querySelector('#rewind-nav .nav');
+  if (nav && root) {
+    const cs = getComputedStyle(root);
+    ['bg', 'tx', 'mu', 'ln'].forEach(k => nav.style.setProperty(`--pf-${k}`, cs.getPropertyValue(`--${k}`)));
+    nav.classList.add('nav-pf');
+    addEventListener('hashchange', () => nav.classList.remove('nav-pf'), { once: true });
+  }
   view.querySelectorAll('.rv-reveal').forEach(b => b.onclick = () => { b.previousElementSibling?.classList.remove('is-spoiler'); b.remove(); });
   view.querySelector('#signOutBtn')?.addEventListener('click', async () => {
     const { signOut } = await import('../auth.js');

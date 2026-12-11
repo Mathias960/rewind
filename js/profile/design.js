@@ -7,12 +7,12 @@ export const KINDS = [['', 'Tout'], ['film', 'Films'], ['series', 'Séries'], ['
 
 // Four looks. The accent comes from the header image (or the user's pick).
 export const THEMES = [
-  ['nuit', 'Nuit', 'Le noir de Rewind', { bg: '#0b0b07', surface: '#14140f', line: '#26261e', text: '#ebebe1', muted: '#9d9e93' }],
+  ['nuit', 'Nuit', 'Le noir de Rewind', { bg: '#09090b', surface: '#131316', line: '#252529', text: '#ededef', muted: '#93939b' }],
   ['encre', 'Encre', 'Bleu nuit, très froid', { bg: '#07090d', surface: '#0f131a', line: '#1c2330', text: '#e6ebf2', muted: '#8a94a6' }],
   ['salle', 'Salle', 'Velours rouge sombre', { bg: '#110808', surface: '#1b0f0f', line: '#33191a', text: '#f3e9e4', muted: '#a8918c' }],
   ['papier', 'Papier', 'Clair, comme un carnet', { bg: '#f2f2ee', surface: '#ffffff', line: '#e0e0d8', text: '#17170f', muted: '#66665c' }],
 ];
-export const ACCENTS = ['#e8173c', '#ff6b4a', '#f5b82e', '#3ddc97', '#22d3ee', '#3b82f6', '#8b7bff', '#f472b6', '#ebebe1'];
+export const ACCENTS = ['#e8173c', '#ff6b4a', '#f5b82e', '#3ddc97', '#22d3ee', '#3b82f6', '#8b7bff', '#f472b6', '#ededef'];
 
 // Sections of the page, in the user's order. Side ones go in the right column.
 export const SECTIONS = {
@@ -152,7 +152,7 @@ export function cssVars(d) {
   const t = THEMES.find(([k]) => k === d.theme)[3];
   const a = d.colors.accent;
   return [`--bg:${t.bg}`, `--sf:${t.surface}`, `--ln:${t.line}`, `--tx:${t.text}`, `--mu:${t.muted}`,
-    `--ac:${a}`, `--on-ac:${lum(a) > 160 ? '#0b0b07' : '#ffffff'}`].join(';');
+    `--ac:${a}`, `--on-ac:${lum(a) > 160 ? '#09090b' : '#ffffff'}`].join(';');
 }
 
 /* ── Colour helpers (picker, accent from an image) ────────────── */

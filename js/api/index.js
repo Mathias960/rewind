@@ -83,8 +83,8 @@ export async function fetchMedia(type, id) {
 // OpenLibrary shelves: daily/weekly trending or a subject
 export async function books(kind = 'daily') {
   const url = kind.startsWith('subject:')
-    ? `https://openlibrary.org/subjects/${encodeURIComponent(kind.slice(8))}.json?limit=30&sort=rating`
-    : `https://openlibrary.org/trending/${kind}.json?limit=30`;
+    ? `https://openlibrary.org/subjects/${encodeURIComponent(kind.slice(8))}.json?limit=40&sort=rating`
+    : `https://openlibrary.org/trending/${kind}.json?limit=40`;
   const r = await fetch(url).catch(() => null);
   const data = r?.ok ? await r.json().catch(() => null) : null;
   return (data?.works || []).filter(w => w.cover_id || w.cover_i).map(w => ({

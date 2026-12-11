@@ -64,13 +64,31 @@ LISTS['gems'] = [`/movie/top_rated?page=${(dayIndex() % 25) + 2}`, 'film'];
 LISTS['gems-series'] = [`/tv/top_rated?page=${(dayIndex() % 15) + 2}`, 'series'];
 LISTS['korean'] = ['/discover/tv?with_origin_country=KR&sort_by=popularity.desc&vote_count.gte=50', 'series'];
 LISTS['french'] = ['/discover/movie?with_origin_country=FR&sort_by=popularity.desc&primary_release_date.gte={year}-01-01', 'film'];
+const MOVIE_GENRE = (g, min = 300) => [`/discover/movie?with_genres=${g}&sort_by=popularity.desc&vote_count.gte=${min}`, 'film'];
+const TV_GENRE = (g, min = 100) => [`/discover/tv?with_genres=${g}&without_genres=16,10762,10763,10764,10767&sort_by=vote_count.desc&vote_count.gte=${min}`, 'series'];
+Object.assign(LISTS, {
+  'film-action': MOVIE_GENRE(28), 'film-sf': MOVIE_GENRE(878), 'film-horror': MOVIE_GENRE(27), 'film-comedy': MOVIE_GENRE(35),
+  'film-thriller': MOVIE_GENRE(53), 'film-animation': MOVIE_GENRE(16), 'film-romance': MOVIE_GENRE(10749),
+  'film-docu': MOVIE_GENRE(99, 100),
+  'film-90s': ['/discover/movie?sort_by=vote_count.desc&primary_release_date.gte=1990-01-01&primary_release_date.lte=1999-12-31', 'film'],
+  'film-2000s': ['/discover/movie?sort_by=vote_count.desc&primary_release_date.gte=2000-01-01&primary_release_date.lte=2009-12-31', 'film'],
+  'film-classics': ['/discover/movie?sort_by=vote_average.desc&vote_count.gte=1500&primary_release_date.lte=1979-12-31', 'film'],
+  'series-crime': TV_GENRE(80), 'series-sf': TV_GENRE(10765), 'series-comedy': TV_GENRE(35), 'series-drama': TV_GENRE(18),
+  'series-docu': TV_GENRE(99, 20), 'series-fr': ['/discover/tv?with_origin_country=FR&sort_by=vote_count.desc', 'series'],
+  'series-mini': ['/discover/tv?with_type=2&sort_by=popularity.desc&vote_count.gte=100', 'series'],
+  'anime-action': ['/discover/tv?with_genres=16,10759&with_origin_country=JP&sort_by=vote_count.desc', 'anime'],
+  'anime-classics': ['/discover/tv?with_genres=16&with_origin_country=JP&sort_by=vote_count.desc&first_air_date.lte=2009-12-31', 'anime'],
+});
 LISTS['anime-new'] = ['/discover/tv?with_genres=16&with_origin_country=JP&sort_by=first_air_date.desc&first_air_date.lte={today}&vote_count.gte=5', 'anime'];
 
 export async function list(name) {
-  const [path, hint] = LISTS[name];
-  const data = await tmdb(path.replace('{today}', new Date().toISOString().slice(0, 10)).replace('{year}', new Date().getFullYear() - 1));
-  return (data?.results || [])
-    .filter(i => i.media_type !== 'person' && i.poster_path)
+  const [raw, hint] = LISTS[name];
+  const path = raw.replace('{today}', new Date().toISOString().slice(0, 10)).replace('{year}', new Date().getFullYear() - 1);
+  // Two pages (40 titles) per shelf unless the list already picks its own page
+  const pages = await Promise.all(path.includes('page=') ? [tmdb(path)] : [tmdb(path), tmdb(path + (path.includes('?') ? '&' : '?') + 'page=2')]);
+  const seen = new Set();
+  return pages.flatMap(d => d?.results || [])
+    .filter(i => i.media_type !== 'person' && i.poster_path && !seen.has(i.id) && seen.add(i.id))
     .map(i => normalise(i, hint));
 }
 

@@ -80,15 +80,18 @@ async function resolve(src) {
 }
 
 export function bindUI(root) {
-  root.querySelectorAll('.rail[data-src]').forEach(async (sec) => {
-    {
-      const items = (await resolve(sec.dataset.src).catch(() => [])).slice(0, sec.hasAttribute('data-top10') ? 10 : 20);
-      if (!items.length) { sec.remove(); return; }
-      sec.querySelector('.rail-track').innerHTML = items.map((it, i) =>
-        card(it, { rank: sec.hasAttribute('data-top10') ? i + 1 : 0, showDate: sec.hasAttribute('data-date') })).join('');
-    }
+  // Shelves load when they come near the screen, so long pages stay light
+  const fill = async (sec) => {
+    const items = (await resolve(sec.dataset.src).catch(() => [])).slice(0, sec.hasAttribute('data-top10') ? 10 : 40);
+    if (!items.length) { sec.remove(); return; }
+    sec.querySelector('.rail-track').innerHTML = items.map((it, i) =>
+      card(it, { rank: sec.hasAttribute('data-top10') ? i + 1 : 0, showDate: sec.hasAttribute('data-date') })).join('');
     bindArrows(sec);
-  });
+  };
+  const io = new IntersectionObserver((entries) => entries.forEach(e => {
+    if (e.isIntersecting) { io.unobserve(e.target); fill(e.target); }
+  }), { rootMargin: '800px 0px' });
+  root.querySelectorAll('.rail[data-src]').forEach(sec => io.observe(sec));
   root.querySelectorAll('.rail:not([data-src])').forEach(bindArrows);
   root.querySelectorAll('.hero').forEach(bindHero);
 }

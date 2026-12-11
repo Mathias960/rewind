@@ -24,6 +24,7 @@ function route() { return transition(render); }
 
 async function render() {
   const { path, parts } = getRoute();
+  import('./player.js').then(m => m.leave());
 
   if (!currentUser && path !== '/') {
     location.hash = '#/';

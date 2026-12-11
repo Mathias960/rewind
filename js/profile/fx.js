@@ -204,20 +204,18 @@ export function mountFx(root, design, { preview = false, keep = null } = {}) {
   // guns.lol-style extras
   const cur = root.querySelector('.pp-cursor');
   if (cur && !still) off.push(cursorTrail(cur, design.fx.cursor, design.colors.accent));
-  const play = bindPlayer(root, design, preview);
+  const playReady = design.music ? bindPlayer(root, design) : Promise.resolve(null);
   const enter = root.parentElement?.querySelector('.pp-enter');
   if (enter) enter.onclick = () => {
     enter.classList.add('is-gone');
     root.classList.remove('pp-gated');
     root.dispatchEvent(new Event('pp-enter'));
-    play?.();
+    playReady.then(f => f?.());
     setTimeout(() => enter.remove(), 900);
   };
-  else if (play && !preview) {
-    // no entry screen: try now, browsers usually wait for a first click
-    play();
-    const once = () => { if (music.audio?.paused) play(); };
-    root.addEventListener('pointerdown', once, { once: true });
+  else if (design.music && !preview) {
+    // no entry screen: try now, browsers usually wait for a first click on the page
+    playReady.then(f => { f?.(); root.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pp-player')) f?.(); }, { once: true }); });
   }
   if (!preview) {
     bumpViews(root);
@@ -266,40 +264,30 @@ function cursorTrail(canvas, kind, color) {
   return () => { host.removeEventListener('pointermove', move); ro.disconnect(); };
 }
 
-/* ── Profile music: one player for the whole app ─────────────── */
-const music = { id: '', audio: null, root: null, timer: 0 };
-const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-function stopMusic() { music.audio?.pause(); }
-async function loadTrack(id, volume) {
-  if (music.id === id && music.audio) return music.audio;
-  stopMusic();
-  const { trackPreview } = await import('../api/deezer.js');
-  const url = await trackPreview(id);
-  if (!url) return null;
-  music.id = id;
-  music.audio = Object.assign(new Audio(url), { loop: true, volume: volume / 100, preload: 'auto' });
-  return music.audio;
-}
-function bindPlayer(root, d, preview) {
+/* ── Profile music, through the site-wide player ───────────── */
+async function bindPlayer(root, d) {
   const el = root.querySelector('.pp-player');
-  if (!el) { if (music.root && !music.root.isConnected) stopMusic(); return null; }
-  music.root = root;
-  clearInterval(music.timer);
-  // leaving the page (another route, or the editor redrew without music) stops the sound
-  music.timer = setInterval(() => { if (!music.root?.isConnected) { stopMusic(); clearInterval(music.timer); } }, 400);
-  const btn = el.querySelector('.pp-pl-play'), bar = el.querySelector('.pp-pl-bar i'), cur = el.querySelector('[data-cur]'), vol = el.querySelector('.pp-pl-vol input');
+  if (!el) return null;
+  const P = await import('../player.js');
+  const tr = { id: d.music.id, title: d.music.title, artist: d.music.artist, cover: d.music.cover };
+  const vol = d.music.volume / 100;
+  const mine = () => P.state().track?.id === tr.id && P.state().source === 'profile';
+  const bar = el.querySelector('.pp-pl-bar i'), cur = el.querySelector('[data-cur]'), range = el.querySelector('.pp-pl-vol input');
   const paint = () => {
-    const a = music.audio;
-    el.classList.toggle('is-playing', !!a && !a.paused && music.id === d.music.id);
-    if (a && music.id === d.music.id && a.duration) { bar.style.transform = `scaleX(${a.currentTime / a.duration})`; cur.textContent = fmt(a.currentTime); }
+    if (!el.isConnected) { window.removeEventListener('player:change', paint); window.removeEventListener('player:time', paint); return; }
+    const s = P.state(), on = mine();
+    el.classList.toggle('is-playing', on && s.playing);
+    bar.style.transform = `scaleX(${on ? s.t / s.d : 0})`;
+    cur.textContent = P.fmt(on ? s.t : 0);
   };
-  const ready = loadTrack(d.music.id, d.music.volume);
-  const play = async () => { const a = await ready; if (!a) return; a.volume = vol.value / 100; try { await a.play(); } catch { /* blocked until a click */ } paint(); };
-  btn.onclick = async () => { const a = await ready; if (a && !a.paused) { a.pause(); paint(); } else play(); };
-  vol.oninput = () => { if (music.audio) music.audio.volume = vol.value / 100; };
-  const tick = setInterval(() => { if (!el.isConnected) return clearInterval(tick); paint(); }, 250);
+  window.addEventListener('player:change', paint);
+  window.addEventListener('player:time', paint);
+  const start = () => P.play([tr], 0, { source: 'profile', volume: range ? range.value / 100 : vol });
+  el.querySelector('.pp-pl-play').onclick = () => (mine() ? P.toggle() : start());
+  if (range) range.oninput = () => { if (mine()) P.setVolume(range.value / 100, { keep: false }); };
   paint();
-  return play;
+  // autoplay only when nothing else is playing: never cut the visitor's own music
+  return () => { if (!P.state().playing) start(); };
 }
 
 /* ── Views counter, animated tab title ───────────────────────── */

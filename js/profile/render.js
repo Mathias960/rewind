@@ -144,15 +144,55 @@ const glowPoster = (src, alt = '', size = 'w780') => src
   ? `<span class="pw-glow"><img class="pw-glow-bg" src="${esc(hq(src, 'w342'))}" alt="" aria-hidden="true"><img class="pw-glow-img" src="${esc(hq(src, size))}" alt="${esc(alt)}" loading="lazy"></span>`
   : '<span class="pw-noposter"></span>';
 
+/* ── Poster mosaic: fills its tile, whatever the tile's size ──────
+   Tiles have fixed shapes (sm 1×1, md 2×1, tall 1×2, lg 2×2, xl 4×1), so the number of
+   2:3 posters that fit is known: pick the densest grid that the items can fill. With
+   fewer items, posters sit in a row over a blurred copy of the first one. */
+const TILE_RATIO = { sm: 1.28, md: 2.6, tall: .62, lg: 1.28, xl: 5.2 };
+function mosaic(items, size, { rank = false, span = null } = {}) {
+  const A = span ? span.w / (span.h * .9) : TILE_RATIO[size] || 1.28;
+  let best = null;
+  for (let r = 1; r <= 3; r++) {
+    const c = Math.max(1, Math.round(A * r / .667));
+    if (c * r <= items.length) best = { c, r };
+  }
+  const cell = (i, k) => `
+    <a class="pw-tile" href="${href(i)}" title="${esc(i.title)}" style="--k:${k}">
+      ${i.poster ? `<img src="${esc(hq(i.poster))}" alt="${esc(i.title)}" loading="lazy">` : '<span class="pw-noposter"></span>'}
+      ${rank ? `<span class="pw-rank-badge">${k + 1}</span>` : ''}
+      <span class="pw-tile-t"><b>${esc(i.title)}</b>${i.rating ? mini(i.rating) : `<small>${sub(i)}</small>`}</span>
+    </a>`;
+  if (!best || rank) {
+    const bg = items[0]?.backdrop || items[0]?.poster;
+    return `<div class="pw-shelf" style="--n:${items.length}">
+      ${bg ? `<img class="pw-shelf-bg" src="${esc(hq(bg, 'w780'))}" alt="" aria-hidden="true">` : ''}
+      <div class="pw-shelf-row">${items.map(cell).join('')}</div></div>`;
+  }
+  return `<div class="pw-mosaic" style="--c:${best.c};--r:${best.r}">${items.slice(0, best.c * best.r).map(cell).join('')}</div>`;
+}
+const WICON = {
+  about: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  favorites: '<path d="M12 20.5s-8-4.6-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.1c0 5.8-8 10.4-8 10.4z"/>',
+  top5: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/>',
+  quote: '<path d="M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6"/>',
+  gallery: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+  socials: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  activity: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  reviews: '<path d="M4 5h16v11H8l-4 4z"/>',
+};
+const BLEED = (w) => (w.type === 'favorites' && (w.variant === 'grid' || !w.variant)) || w.type === 'gallery' || (w.type === 'activity' && w.variant !== 'list') || (w.type === 'top5' && w.variant !== 'list');
+
 const W = {
   about(w, { p }) {
     const facts = [p.pronouns && ['Pronoms', p.pronouns], w.data.since !== false && ['Membre depuis', date(p.created_at || Date.now())]].filter(Boolean);
-    if (!p.bio && !facts.length) return '';
+    if (!p.bio) return '';
     return `${p.bio ? `<p class="pw-bio">${esc(p.bio)}</p>` : ''}
       ${facts.length ? `<dl class="pw-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}`;
   },
-  favorites(w) {
+  favorites(w, { span }) {
     const items = w.data.items;
+    if (items.length && (w.variant === 'grid' || !w.variant)) return mosaic(items, w.size, { span });
     if (!items.length) return '';
     if (w.variant === 'fan' || w.variant === 'coverflow') {
       const list = items.slice(0, w.variant === 'fan' ? 5 : 9);
@@ -180,6 +220,7 @@ const W = {
           ${i.poster ? `<img src="${esc(hq(i.poster, 'w342'))}" alt="" loading="lazy">` : '<span class="pw-noposter"></span>'}
           <span><b>${esc(i.title)}</b><small>${sub(i)}</small></span></a></li>`).join('')}</ol>`;
     }
+    if (items.length) return mosaic(items, w.size, { rank: true });
     return `<ol class="pw-podium">${items.map((i, k) => `
       <li style="--k:${k}"><a href="${href(i)}" title="${esc(i.title)}">
         ${k === 0 ? glowPoster(i.poster, i.title) : i.poster ? `<img src="${esc(hq(i.poster))}" alt="${esc(i.title)}" loading="lazy">` : '<span class="pw-noposter"></span>'}
@@ -192,7 +233,7 @@ const W = {
   },
   gallery(w) {
     if (!w.data.images.length) return '';
-    return `<div class="pw-gallery pw-g-${w.variant}" style="--n:${w.data.images.length}">${w.data.images.map(u => `
+    return `<div class="pw-gallery pw-g-${w.variant}" style="--n:${w.data.images.length};--rows:${Math.min(3, Math.ceil(w.data.images.length / 3))}">${w.data.images.map(u => `
       <a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>`;
   },
   socials(w, { p }) {
@@ -258,7 +299,7 @@ const W = {
         </ul>
       </div></div>`;
   },
-  activity(w, { list }) {
+  activity(w, { list, span }) {
     const items = list.slice(0, w.data.count);
     if (!items.length) return '';
     if (w.variant === 'list') {
@@ -267,6 +308,7 @@ const W = {
           <span><b>${esc(e.media_title)}</b><small>${esc(typeLabel(e.media_type))}</small></span>
           ${e.rating ? mini(e.rating) : ''}</a></li>`).join('')}</ul>`;
     }
+    return mosaic(items.map(e => ({ id: e.media_id, type: e.media_type, title: e.media_title, poster: e.media_poster, rating: e.rating })), w.size, { span });
     return `<div class="pw-posters pw-row">${items.map((e, k) => `
       <a class="pw-poster" href="${href(e)}" style="--k:${k}">
         ${e.media_poster ? `<img src="${esc(hq(e.media_poster))}" alt="" loading="lazy">` : '<span class="pw-noposter"></span>'}
@@ -294,13 +336,32 @@ const EMPTY = {
   stats: '', activity: 'Note des titres : ils apparaîtront ici.', reviews: 'Écris un avis sur une fiche : il apparaîtra ici.',
 };
 
-function widgetHtml(w, ctx, k) {
-  const body = W[w.type](w, ctx);
-  if (!body && !ctx.preview) return '';
+/* ── Packing: no holes in the bento ───────────────────────────────
+   Replays CSS grid's dense auto-placement on 4 columns, then lets each tile grow
+   right, then down, into cells nobody uses. The browser, given the grown spans,
+   lands every tile on the same cells. */
+const SPAN = { sm: [1, 1], md: [2, 1], tall: [1, 2], lg: [2, 2], xl: [4, 1] };
+export function pack(sizes, cols = 4) {
+  const used = [];
+  const free = (r, c, w, h) => { for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) if (x >= cols || used[y]?.[x] !== undefined) return false; return true; };
+  const mark = (r, c, w, h, k) => { for (let y = r; y < r + h; y++) { used[y] ??= []; for (let x = c; x < c + w; x++) used[y][x] = k; } };
+  const out = sizes.map((sz, k) => {
+    const [w, h] = SPAN[sz] || [1, 1];
+    for (let r = 0; ; r++) for (let c = 0; c + w <= cols; c++) if (free(r, c, w, h)) { mark(r, c, w, h, k); return { r, c, w, h }; }
+  });
+  const rows = used.length;
+  out.forEach((t, k) => {
+    while (t.c + t.w < cols && [...Array(t.h)].every((_, y) => used[t.r + y]?.[t.c + t.w] === undefined)) { mark(t.r, t.c + t.w, 1, t.h, k); t.w++; }
+    while (t.r + t.h < rows && [...Array(t.w)].every((_, x) => used[t.r + t.h]?.[t.c + x] === undefined)) { mark(t.r + t.h, t.c, t.w, 1, k); t.h++; }
+  });
+  return out;
+}
+
+function widgetHtml(w, ctx, k, body, span) {
   const title = w.title || (w.type === 'favorites' ? KINDS.find(([x]) => x === w.data.kind)?.[1] : WIDGETS[w.type].label);
   return `
-    <section class="pw pw-t-${w.type} pw-${w.size} pw-st-${w.style} pw-v-${w.variant || 'x'}${w.visible === 'private' ? ' is-private' : ''}${ctx.selected === w.id ? ' is-selected' : ''}" data-wid="${esc(w.id)}" style="--i:${k}">
-      ${title || w.desc ? `<header class="pw-head"><h2>${esc(title)}</h2>${w.desc ? `<p>${esc(w.desc)}</p>` : ''}</header>` : ''}
+    <section class="pw pw-t-${w.type} pw-${w.size} pw-st-${w.style} pw-v-${w.variant || 'x'}${body && BLEED(w) ? ' pw-bleed' : ''}${w.visible === 'private' ? ' is-private' : ''}${ctx.selected === w.id ? ' is-selected' : ''}" data-wid="${esc(w.id)}" style="--i:${k};--cs:${span.w};--rs:${span.h}">
+      ${title || w.desc ? `<header class="pw-head"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WICON[w.type]}</svg><h2>${esc(title)}</h2>${w.desc ? `<p>${esc(w.desc)}</p>` : ''}</header>` : ''}
       <div class="pw-body">${body || `<p class="pw-empty">${esc(EMPTY[w.type])}</p>`}</div>
       ${w.visible === 'private' ? '<span class="pw-lock" title="Visible seulement par toi">Privé</span>' : ''}
     </section>`;
@@ -308,6 +369,8 @@ function widgetHtml(w, ctx, k) {
 
 /* ── Identity card (Discord-like) ──────────────────────────────── */
 const SPARKS = Array.from({ length: 7 }, (_, k) => `<i class="nsp" style="--x:${[8, 92, 30, 70, 50, 18, 84][k]}%;--y:${[10, 18, 88, 80, -8, 60, 52][k]}%;--d:${k * .45}s"></i>`).join('');
+const CAL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+const FILM = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
 const EYE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const playerHtml = (m) => `
   <div class="pp-player" style="--cover:url('${esc(m.cover)}')">
@@ -343,13 +406,13 @@ function cardHtml(ctx, bs) {
       <p class="pp-handle"><span>@${esc(p.username)}</span>${p.pronouns ? `<span>${esc(p.pronouns)}</span>` : ''}</p>
       ${d.tagline ? `<p class="pp-tagline" data-text="${esc(d.tagline)}">${esc(d.tagline)}</p>` : ''}
       ${bs.length ? `<ul class="pp-badges">${bs.map(badgeHtml).join('')}</ul>` : ''}
-      ${d.fx.views && p.views != null ? `<p class="pp-meta"><span class="pp-views"${p.id && !isMe && !preview ? ` data-pid="${esc(p.id)}"` : ''} title="Vues du profil">${EYE}<b>${(+p.views).toLocaleString('fr-FR')}</b> vue${p.views > 1 ? 's' : ''}</span></p>` : ''}
+
       ${!on('about') && p.bio ? `<div class="pp-card-sec"><h3>À propos de moi</h3><p class="pp-bio">${esc(p.bio)}</p></div>` : ''}
-      <dl class="pp-mini">
-        <div><dt>Titres</dt><dd data-to="${s.total}">${s.total}</dd></div>
-        <div><dt>Moyenne</dt><dd>${s.avg ? s.avg.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : '–'}</dd></div>
-        <div><dt>Membre depuis</dt><dd>${new Date(p.created_at || Date.now()).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })}</dd></div>
-      </dl>
+      <ul class="pp-facts">
+        <li>${CAL}<span>Membre depuis ${new Date(p.created_at || Date.now()).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span></li>
+        <li>${FILM}<span><b data-to="${s.total}">${s.total}</b> titre${s.total > 1 ? 's' : ''} au journal${s.avg ? `, <b>${s.avg.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}</b> de moyenne` : ''}</span></li>
+        ${d.fx.views && p.views != null ? `<li class="pp-views"${p.id && !isMe && !preview ? ` data-pid="${esc(p.id)}"` : ''}>${EYE}<span><b>${(+p.views).toLocaleString('fr-FR')}</b> vue${p.views > 1 ? 's' : ''}</span></li>` : ''}
+      </ul>
       ${links.length ? `<ul class="pp-socials">${links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow ugc" style="--c:${l.color}" title="${esc(l.name)} : ${esc(l.handle)}"><i aria-hidden="true">${esc(l.name[0])}</i><span class="sr-only">${esc(l.name)}</span></a></li>`).join('')}</ul>` : ''}
       ${d.music ? playerHtml(d.music) : ''}
       ${isMe && !preview ? `
@@ -368,7 +431,14 @@ function cardHtml(ctx, bs) {
 export function pageHtml(ctx) {
   const { d, list, isMe, preview, p } = ctx;
   const bs = badges(p, list).filter(([k]) => !d.badges.hidden.includes(k));
-  const widgets = d.widgets.filter(w => w.on).map((w, k) => widgetHtml(w, ctx, k + 1)).join('');
+  const shown = d.widgets.filter(w => w.on).map(w => ({ w, body: W[w.type](w, { ...ctx, span: null }) })).filter(x => x.body || preview);
+  const spans = pack(shown.map(x => x.w.size));
+  // media tiles size their poster grid from the tile they finally got
+  const widgets = shown.map(({ w, body }, k) => {
+    const sp = spans[k];
+    if (body && (w.type === 'favorites' || w.type === 'activity')) body = W[w.type](w, { ...ctx, span: sp });
+    return widgetHtml(w, ctx, k + 1, body, sp);
+  }).join('');
   return `
   <div class="pp-wrap${preview ? ' pp-preview' : ''}">
   ${d.enter.on && !preview ? `<button type="button" class="pp-enter"><span>${esc(d.enter.text)}</span></button>` : ''}
@@ -378,7 +448,7 @@ export function pageHtml(ctx) {
     ${d.fx.cursor !== 'none' ? '<canvas class="pp-cursor" aria-hidden="true"></canvas>' : ''}
     <div class="pp-layout">
       ${cardHtml(ctx, bs)}
-      <div class="pp-grid">${widgets || (preview || isMe ? '<p class="pp-nowidget">Ton profil n’a pas encore de widget. Ajoute-en dans Personnaliser, onglet Widgets.</p>' : '')}</div>
+      <div class="pp-main"><div class="pp-grid">${widgets || (preview || isMe ? '<p class="pp-nowidget">Ton profil n’a pas encore de widget. Ajoute-en dans Personnaliser, onglet Widgets.</p>' : '')}</div></div>
     </div>
   </div>
   </div>`;

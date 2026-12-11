@@ -45,7 +45,9 @@ export async function renderMedia(type, id) {
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>
               Bande-annonce</button>` : ''}
             ${media.steamUrl ? `<a class="btn-ghost" href="${esc(media.steamUrl)}" target="_blank" rel="noopener">Voir sur Steam</a>` : ''}
-            ${media.deezerUrl ? `<a class="btn-ghost" href="${esc(media.deezerUrl)}" target="_blank" rel="noopener">Écouter sur Deezer</a>` : ''}
+            ${media.tracks?.some(t => t.preview) ? `<button type="button" class="btn-main" id="playAlbum">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>Écouter l’album</button>` : ''}
+            ${media.deezerUrl ? `<a class="btn-ghost" href="${esc(media.deezerUrl)}" target="_blank" rel="noopener">Ouvrir dans Deezer</a>` : ''}
             <button type="button" class="btn-ghost" id="rateBtn">${entry ? 'Modifier ma note' : 'Noter'}</button>
           </div>
           ${media.tagline ? `<p class="m-tagline">${esc(media.tagline)}</p>` : ''}
@@ -57,6 +59,7 @@ export async function renderMedia(type, id) {
 
     <div class="m-body">
       <div class="m-main">
+        ${media.tracks?.length ? tracklist(media.tracks) : ''}
         ${media.providers?.length ? `
         <section class="m-section">
           <h2 class="rail-title">Où le regarder en France</h2>
@@ -312,7 +315,55 @@ function bindVerdict(view) {
   };
 }
 
+// Album tracklist, played through the site-wide player (js/player.js)
+let albumTracks = [];
+const dur = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function tracklist(tracks) {
+  albumTracks = tracks.filter(t => t.preview);
+  return `
+        <section class="m-section">
+          <h2 class="rail-title">Titres <small class="trk-count">${tracks.length}</small></h2>
+          <ol class="trks">${tracks.map((t, k) => {
+            const j = albumTracks.indexOf(t);
+            return `<li><button type="button" class="trk"${j < 0 ? ' disabled' : ` data-trk="${j}"`} data-id="${esc(t.id)}">
+              <span class="trk-n"><span>${k + 1}</span><svg class="trk-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg><span class="trk-eq" aria-hidden="true"><i></i><i></i><i></i></span></span>
+              <span class="trk-t"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></span>
+              <span class="trk-d">${dur(t.duration)}</span></button></li>`; }).join('')}</ol>
+          <p class="fine">Extraits de 30 secondes fournis par Deezer.</p>
+        </section>`;
+}
+async function bindTracks(view) {
+  const P = await import('../player.js');
+  const queue = albumTracks;
+  const sync = () => {
+    if (!view.isConnected) return window.removeEventListener('player:change', sync);
+    const s = P.state();
+    view.querySelectorAll('.trk[data-id]').forEach(b => {
+      const cur = s.track?.id === b.dataset.id;
+      b.classList.toggle('is-current', cur);
+      b.classList.toggle('is-playing', cur && s.playing);
+    });
+    const pa = view.querySelector('#playAlbum');
+    if (pa) {
+      const on = queue.some(t => t.id === s.track?.id) && s.playing;
+      pa.lastChild.textContent = on ? 'Pause' : 'Écouter l’album';
+      pa.querySelector('path').setAttribute('d', on ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z');
+    }
+  };
+  window.addEventListener('player:change', sync);
+  view.querySelectorAll('.trk[data-trk]').forEach(b => b.onclick = () => {
+    const s = P.state();
+    if (s.track?.id === b.dataset.id) P.toggle(); else P.play(queue, +b.dataset.trk);
+  });
+  view.querySelector('#playAlbum')?.addEventListener('click', () => {
+    const s = P.state();
+    if (queue.some(t => t.id === s.track?.id)) P.toggle(); else P.play(queue, 0);
+  });
+  sync();
+}
+
 export function bindMediaExtras(view) {
+  if (view.querySelector('.trks')) bindTracks(view);
   if (view.querySelector('#community')) bindCommunity(view);
   bindVerdict(view);
   view.querySelector('#rateBtn')?.addEventListener('click', () => {

@@ -30,8 +30,8 @@ export const KINDS = [['', 'Tout'], ['film', 'Films'], ['series', 'Séries'], ['
 const FAV_TITLE = { '': 'Mes coups de cœur', film: 'Mes films préférés', series: 'Mes séries préférées', anime: 'Mes animés préférés', book: 'Mes livres préférés', music: 'Mes albums préférés', game: 'Mes jeux préférés' };
 export const WIDGETS = {
   about:     { label: 'À propos de moi', hint: 'Ta bio, tes pronoms, ta date d’arrivée.', size: 'md', variants: [] },
-  favorites: { label: 'Mes préférés', hint: 'Films, séries, animés, livres, albums ou jeux.', size: 'lg', variants: [['fan', 'Éventail'], ['coverflow', 'Coverflow'], ['marquee', 'Défilant'], ['grid', 'Grille']], max: 12 },
-  top5:      { label: 'Mon top 5', hint: 'Cinq titres, classés.', size: 'xl', variants: [['podium', 'Podium'], ['list', 'Liste']], max: 5 },
+  favorites: { label: 'Mes préférés', hint: 'Films, séries, animés, livres, albums ou jeux.', size: 'lg', variants: [['grid', 'Mosaïque'], ['fan', 'Éventail'], ['coverflow', 'Coverflow'], ['marquee', 'Défilant']], max: 12 },
+  top5:      { label: 'Mon top 5', hint: 'Cinq titres, classés.', size: 'xl', variants: [['podium', 'Affiches'], ['list', 'Liste']], max: 5 },
   quote:     { label: 'Citation', hint: 'Une réplique ou une phrase qui te ressemble.', size: 'md', variants: [] },
   gallery:   { label: 'Galerie', hint: 'Jusqu’à 9 images à toi.', size: 'lg', variants: [['grid', 'Mosaïque'], ['strip', 'Bandeau']], max: 9 },
   socials:   { label: 'Réseaux sociaux', hint: 'Tes liens, reconnus automatiquement.', size: 'sm', variants: [] },
@@ -50,7 +50,7 @@ export function makeWidget(type, extra = {}) {
   return {
     id: newId(), type, on: true, visible: 'public',
     title: type === 'favorites' ? favTitle(extra.data?.kind || '') : DEFAULT_TITLE[type],
-    desc: '', size: meta.size, style: type === 'favorites' ? 'bare' : 'glass', variant: meta.variants[0]?.[0] || '',
+    desc: '', size: meta.size, style: 'glass', variant: meta.variants[0]?.[0] || '',
     data: type === 'favorites' ? { kind: '', items: [] } : type === 'top5' ? { items: [] } : type === 'quote' ? { text: '', author: '' }
       : type === 'gallery' ? { images: [] } : type === 'activity' || type === 'reviews' ? { count: 6 } : {},
     ...extra,
@@ -100,7 +100,7 @@ export function defaults() {
     surface: { opacity: 78, blur: 14, radius: 16, shadow: 40 },
     fx: { particles: 'none', density: 60, mouse: true, glow: false, depth: true, glowBorders: false, motion: true, hover: true,
       spotlight: true, beam: false, tilt: true, grain: false, typing: true, intro: true,
-      cursor: 'none', screen: 'none', glowName: true, glowSocials: true, glowBadges: true, mono: false, title: false, views: true },
+      cursor: 'none', screen: 'none', glowName: false, glowSocials: false, glowBadges: false, mono: false, title: false, views: true },
     music: null,
     enter: { on: false, text: 'cliquer pour entrer' },
     layout: { columns: 2, width: 'normal', align: 'left' },
@@ -171,8 +171,8 @@ export function normalise(raw) {
       glow: bool(r.fx?.glow, false), depth: bool(r.fx?.depth, true), glowBorders: bool(r.fx?.glowBorders, false),
       motion: bool(r.fx?.motion, true), hover: bool(r.fx?.hover, true), spotlight: bool(r.fx?.spotlight, true), beam: bool(r.fx?.beam, false),
       tilt: bool(r.fx?.tilt, true), grain: bool(r.fx?.grain, false), typing: bool(r.fx?.typing, true), intro: bool(r.fx?.intro, true),
-      cursor: one(CURSORS, r.fx?.cursor), screen: one(SCREENS, r.fx?.screen), glowName: bool(r.fx?.glowName, true), glowSocials: bool(r.fx?.glowSocials, true),
-      glowBadges: bool(r.fx?.glowBadges, true), mono: bool(r.fx?.mono, false), title: bool(r.fx?.title, false), views: bool(r.fx?.views, true) },
+      cursor: one(CURSORS, r.fx?.cursor), screen: one(SCREENS, r.fx?.screen), glowName: bool(r.fx?.glowName, false), glowSocials: bool(r.fx?.glowSocials, false),
+      glowBadges: bool(r.fx?.glowBadges, false), mono: bool(r.fx?.mono, false), title: bool(r.fx?.title, false), views: bool(r.fx?.views, true) },
     music: /^\d{1,15}$/.test(String(r.music?.id || '')) ? { id: String(r.music.id), title: str(r.music.title, 80), artist: str(r.music.artist, 80),
       cover: /^https:\/\/[a-z0-9-]+\.dzcdn\.net\/[^\s"']+$/.test(r.music.cover || '') ? r.music.cover : '', volume: num(r.music.volume, 0, 100, 40) } : null,
     enter: { on: bool(r.enter?.on, false), text: str(r.enter?.text, 40) || 'cliquer pour entrer' },
@@ -197,7 +197,7 @@ export function fromLegacy(p) {
   d.widgets = [
     makeWidget('about'),
     makeWidget('stats'),
-    ...(favs.length ? [makeWidget('favorites', { variant: 'fan', style: 'bare', title: 'Ma vitrine', data: { kind: '', items: favs } })] : []),
+    ...(favs.length ? [makeWidget('favorites', { variant: 'grid', title: 'Ma vitrine', data: { kind: '', items: favs } })] : []),
     ...((p.links || []).length ? [makeWidget('socials')] : []),
     makeWidget('activity'),
     makeWidget('reviews'),

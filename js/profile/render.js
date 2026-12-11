@@ -116,43 +116,23 @@ export function avatarHtml(p, size = 112) {
 // Framing of the header image: kept as numbers, the image itself is never cut
 export const heroStyle = (h) => `object-position:${h.x}% ${h.y}%;transform:scale(${h.zoom / 100});transform-origin:${h.x}% ${h.y}%`;
 
-// "Artist - Song (Official Video) [HD]" reads as "Artist - Song"
-const songTitle = (t = '') => t.replace(/\s*[([](?:official|clip|audio|lyrics?|paroles|video|vid[ée]o|hd|4k)[^)\]]*[)\]]/gi, '').trim();
-
-/* ── Header ───────────────────────────────────────────────────── */
+/* ── Header: banner, then the identity column ────────────────── */
+// A Deezer extract (30 s) through the site-wide player: one small line, no video
 function music(m) {
-  if (!m) return '';
-  if (m.yt) return `
-    <figure class="pf-music">
-      <div class="pf-yt" data-yt="${esc(m.yt)}">
-        <button type="button" class="pf-yt-cover" aria-label="Écouter ${esc(m.title || 'la musique du profil')}">
-          <img src="https://i.ytimg.com/vi/${esc(m.yt)}/maxresdefault.jpg" alt="" loading="lazy">
-          <span class="pf-yt-play">${I('<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>', 18)}</span>
-          <span class="pf-yt-t">${I('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', 14)}<b>${esc(songTitle(m.title) || 'Musique du profil')}</b></span></button>
-      </div>
-    </figure>`;
+  if (!m?.id) return '';
   return `
     <div class="pf-music pf-dz">
       ${m.cover ? `<img src="${esc(m.cover)}" alt="">` : ''}
-      <span class="pf-dz-t"><b>${esc(m.title)}</b><small>${esc(m.artist)}, extrait de 30 s</small><span class="pf-dz-bar"><i></i></span></span>
-      <button type="button" class="pf-dz-play" aria-label="Lecture ou pause">${I('<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>', 18)}</button>
+      <span class="pf-dz-t"><b>${esc(m.title)}</b><small>${esc(m.artist)}</small><span class="pf-dz-bar"><i></i></span></span>
+      <button type="button" class="pf-dz-play" aria-label="Lecture ou pause">${I('<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>', 16)}</button>
     </div>`;
 }
 
-function hero(ctx, s) {
-  const { p, d, isMe, preview } = ctx;
-  const name = p.display_name || p.username;
-  const links = (p.links || []).map(linkInfo).filter(Boolean);
+function banner(ctx) {
+  const { d, isMe, preview } = ctx;
   const img = d.hero.image;
-  const counts = [
-    [s.total, s.total > 1 ? 'titres' : 'titre'],
-    [s.reviews, 'avis'],
-    s.avg ? [s.avg.toLocaleString('fr-FR', { maximumFractionDigits: 1 }), 'moyenne'] : null,
-    d.views && p.views != null ? [(+p.views).toLocaleString('fr-FR'), +p.views > 1 ? 'vues' : 'vue', true] : null,
-  ].filter(Boolean);
   return `
-  <header class="pf-hero${img ? '' : ' pf-hero-plain'}">
-    <div class="pf-banner" data-edit="hero" aria-hidden="true">
+    <div class="pf-banner${img ? '' : ' pf-banner-plain'}" data-edit="hero" aria-hidden="true">
       ${img ? `<img src="${esc(hq(img, 'original'))}" alt="" style="${heroStyle(d.hero)}" fetchpriority="high">` : ''}
       ${img && d.hero.title ? `<p class="pf-credit">${esc(d.hero.title)}</p>` : ''}
     </div>
@@ -160,22 +140,32 @@ function hero(ctx, s) {
     <div class="pf-actions">
       <button type="button" class="pf-btn pf-btn-main" id="editProfileBtn">${I('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>')}Personnaliser</button>
       <button type="button" class="pf-btn pf-btn-icon" id="signOutBtn" aria-label="Se déconnecter" title="Se déconnecter">${I('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>')}</button>
-    </div>` : ''}
-    <div class="pf-id pf-wrap">
-      <div class="pf-who" data-edit="identity">
-        ${avatarHtml(p, 128)}
+    </div>` : ''}`;
+}
+
+function who(ctx, s) {
+  const { p, d, isMe, preview } = ctx;
+  const name = p.display_name || p.username;
+  const links = (p.links || []).map(linkInfo).filter(Boolean);
+  const counts = [
+    [s.total, s.total > 1 ? 'titres' : 'titre'],
+    [s.reviews, 'avis'],
+    s.avg ? [s.avg.toLocaleString('fr-FR', { maximumFractionDigits: 1 }), 'moyenne'] : null,
+    d.views && p.views != null ? [(+p.views).toLocaleString('fr-FR'), +p.views > 1 ? 'vues' : 'vue', true] : null,
+  ].filter(Boolean);
+  return `
+    <div class="pf-who">
+      <div data-edit="identity">
+        ${avatarHtml(p, 120)}
         <h1 class="pf-name">${esc(name)}</h1>
         <p class="pf-handle"><span>@${esc(p.username)}</span>${p.pronouns ? `<span>${esc(p.pronouns)}</span>` : ''}${p.status_text ? `<span class="pf-status">${p.status_emoji ? `${esc(p.status_emoji)} ` : ''}${esc(p.status_text)}</span>` : ''}</p>
         ${d.tagline ? `<p class="pf-tag">${esc(d.tagline)}</p>` : ''}
         ${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : ''}
         ${links.length ? `<ul class="pf-links">${links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow ugc" style="--c:${l.color}"><i aria-hidden="true"></i>${esc(l.name)}</a></li>`).join('')}</ul>` : ''}
       </div>
-      <div class="pf-aside">
-        <dl class="pf-counts">${counts.map(([n, l, v]) => `<div${v ? ` class="pf-views"${p.id && !isMe && !preview ? ` data-pid="${esc(p.id)}"` : ''}` : ''}><dt>${l}</dt><dd>${n}</dd></div>`).join('')}</dl>
-        ${music(d.music)}
-      </div>
-    </div>
-  </header>`;
+      <dl class="pf-counts">${counts.map(([n, l, v]) => `<div${v ? ` class="pf-views"${p.id && !isMe && !preview ? ` data-pid="${esc(p.id)}"` : ''}` : ''}><dt>${l}</dt><dd>${n}</dd></div>`).join('')}</dl>
+      ${music(d.music)}
+    </div>`;
 }
 
 /* ── Sections ─────────────────────────────────────────────────── */
@@ -263,31 +253,27 @@ const EMPTY = {
 };
 const COUNT = { favorites: (c) => c.d.favorites.items.length, journal: (c) => c.list.length, reviews: (c) => c.list.filter(e => e.review).length, badges: (c) => c.bs.length };
 
-function section({ key }, ctx) {
-  const body = S[key](ctx);
-  if (!body && !ctx.preview) return '';
-  const n = COUNT[key]?.(ctx);
-  return `
-    <section class="pf-sec pf-sec-${key}${ctx.selected === key ? ' is-selected' : ''}" data-sec="${key}">
-      <h2>${SECTIONS[key].label}${n ? `<small>${n}</small>` : ''}</h2>
-      ${body || `<p class="pf-empty">${EMPTY[key]}</p>`}
-    </section>`;
-}
-
-/* ── Whole page ───────────────────────────────────────────────── */
+/* ── Whole page: one screen, the sections behind tabs ─────────── */
 // ctx: { p: identity, d: design, list: entries, isMe, preview, selected }
 export function pageHtml(ctx) {
-  const { d, p, list } = ctx;
+  const { d, p, list, preview } = ctx;
   const c = { ...ctx, bs: badges(p, list).filter(([k]) => !d.badges.hidden.includes(k)) };
-  const on = d.sections.filter(s => s.on);
-  const main = on.filter(s => !SECTIONS[s.key].side).map(s => section(s, c)).join('');
-  const side = on.filter(s => SECTIONS[s.key].side).map(s => section(s, c)).join('');
+  // a section with nothing in it is left out, except in the editor where it shows how to fill it
+  // the former side sections (stats, badges, quote) come after the others
+  const secs = d.sections.filter(s => s.on).sort((a, b) => !!SECTIONS[a.key].side - !!SECTIONS[b.key].side).map(({ key }) => [key, S[key](c) || (preview ? `<p class="pf-empty">${EMPTY[key]}</p>` : '')]).filter(([, h]) => h);
+  const cur = secs.find(([k]) => k === ctx.selected)?.[0] || secs[0]?.[0];
+  const tabs = secs.map(([k]) => {
+    const n = COUNT[k]?.(c);
+    return `<button type="button" role="tab" class="pf-tab" id="pft-${k}" aria-controls="pfp-${k}" aria-selected="${k === cur}" tabindex="${k === cur ? 0 : -1}" data-tab="${k}"${preview ? ` data-sec="${k}"` : ''}>${SECTIONS[k].label}${n ? `<small>${n}</small>` : ''}</button>`;
+  }).join('');
+  const panels = secs.map(([k, h]) => `
+    <section class="pf-sec pf-sec-${k}" role="tabpanel" id="pfp-${k}" aria-labelledby="pft-${k}"${preview ? ` data-sec="${k}"` : ''}${k === cur ? '' : ' hidden'}>${h}</section>`).join('');
   return `
-  <div class="pf pf-t-${d.theme}${ctx.preview ? ' pf-preview' : ''}" style="${cssVars(d)}">
-    ${hero(ctx, stats(list))}
-    <div class="pf-body pf-wrap${side ? '' : ' pf-noside'}">
-      <div class="pf-main">${main}</div>
-      ${side ? `<aside class="pf-side">${side}</aside>` : ''}
+  <div class="pf pf-t-${d.theme}${preview ? ' pf-preview' : ''}" style="${cssVars(d)}">
+    ${banner(ctx)}
+    <div class="pf-body pf-wrap">
+      ${who(ctx, stats(list))}
+      ${secs.length ? `<div class="pf-main"><div class="pf-tabs" role="tablist" aria-label="Sections du profil">${tabs}</div><div class="pf-panels">${panels}</div></div>` : ''}
     </div>
   </div>`;
 }

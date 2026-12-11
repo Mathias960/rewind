@@ -3,7 +3,7 @@
 // generically by the editor. Panels with richer behaviour add a bind() of their own.
 import { esc, hq } from '../utils.js';
 import { typeLabel } from '../views/ui.js';
-import { THEMES, ACCENTS, SECTIONS, KINDS, ytId, accentFrom, hexToHsl, hslToHex } from './design.js';
+import { THEMES, ACCENTS, SECTIONS, KINDS, accentFrom, hexToHsl, hslToHex } from './design.js';
 import { avatarHtml, badges, badgeHtml, heroStyle } from './render.js';
 import { checkFile, resized, upload } from './store.js';
 import { cropImage } from './crop.js';
@@ -30,7 +30,7 @@ export const PANEL_HINT = {
   hero: 'La grande image en haut de ton profil. Sa couleur devient celle de ta page.',
   look: 'Le fond de la page et ta couleur.',
   sections: 'Ce que montre ta page, et dans quel ordre.',
-  music: 'Un morceau en entier, via YouTube.',
+  music: 'Un extrait de 30 secondes.',
 };
 
 /* ── Image picking ───────────────────────────────────────────── */
@@ -131,16 +131,10 @@ export const RENDER = {
   music: (S) => {
     const m = S.design.music;
     return `
-    ${m?.yt ? `<div class="pe-track on"><img src="https://i.ytimg.com/vi/${esc(m.yt)}/mqdefault.jpg" alt=""><span><b>${esc(m.title || 'Vidéo YouTube')}</b><small>YouTube, morceau complet</small></span>
-      <button type="button" class="pp-btn" data-act="music-clear">Retirer</button></div>
-      ${text(S, 'design.music.title', 'Titre affiché', 100, 'Artiste, titre')}` : ''}
-    ${m?.id ? `<div class="pe-track on">${m.cover ? `<img src="${esc(m.cover)}" alt="">` : '<span></span>'}<span><b>${esc(m.title)}</b><small>Extrait Deezer de 30 secondes</small></span>
+    ${m?.id ? `<div class="pe-track on">${m.cover ? `<img src="${esc(m.cover)}" alt="">` : '<span></span>'}<span><b>${esc(m.title)}</b><small>${esc(m.artist)}, extrait de 30 secondes</small></span>
       <button type="button" class="pp-btn" data-act="music-clear">Retirer</button></div>` : ''}
-    ${grp(m ? 'Changer de morceau' : 'Ajouter un morceau', '', `
-      <label class="pe-field"><span class="pe-label">Lien YouTube</span>
-        <input type="url" id="ytLink" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off"></label>
-      <div class="pe-row"><button type="button" class="pp-btn pp-btn-main" data-act="yt-add">Utiliser ce morceau</button></div>
-      <p class="fine">Ouvre le morceau sur YouTube (le clip ou la version « Audio officiel »), copie l’adresse et colle-la ici. Tes visiteurs l’écoutent en entier dans le lecteur YouTube, en cliquant dessus.</p>`)}`;
+    ${grp(m ? 'Changer de morceau' : 'Ajouter un morceau', '', `${search('trackQuery', 'Titre ou artiste')}
+      <p class="fine">Tes visiteurs écoutent un extrait de 30 secondes, avec le lecteur du site.</p>`)}`;
   },
 };
 
@@ -158,7 +152,7 @@ function sectionEditor(S, key, ctx) {
       ${h(key === 'top5' ? 'Ton classement' : 'Tes titres', `${items.length}/${meta.max}`)}
       <ol class="pe-items">${items.map((it, k) => `
         <li>${it.poster ? `<img src="${esc(hq(it.poster, 'w185'))}" alt="">` : '<span class="pf-noposter"></span>'}
-          <span><b>${esc(it.title)}</b><small>${esc([typeLabel(it.type), it.year].filter(Boolean).join(', '))}</small></span>
+          <span><b>${esc(it.title)}</b><small>${esc(it.line ?? [typeLabel(it.type), it.year].filter(Boolean).join(', '))}</small></span>
           <button type="button" class="pe-mini" data-item-move="${k}" aria-label="Monter"${k ? '' : ' disabled'}>${I('<path d="M6 15l6-6 6 6"/>', 14)}</button>
           <button type="button" class="pe-mini" data-item-rm="${k}" aria-label="Retirer ${esc(it.title)}">${I('<path d="M6 6l12 12M18 6L6 18"/>', 14)}</button></li>`).join('')}</ol>
       ${items.length < meta.max ? `<div class="pe-kinds" role="radiogroup" aria-label="Type">${KINDS.map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="${(lastKind === k)}">${l}</button>`).join('')}</div>
@@ -244,18 +238,11 @@ export function bindPanel(id, el, api) {
 
   // music
   act('music-clear', () => api.mutate(d => { d.music = null; }));
-  act('yt-add', async () => {
-    const link = el.querySelector('#ytLink').value;
-    const yt = ytId(link);
-    if (!yt) return api.toast('Ce lien n’est pas une vidéo YouTube. Copie l’adresse de la page du morceau.', 'err');
-    let title = '';
-    try {
-      const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${yt}`)}`);
-      if (r.ok) title = (await r.json()).title || '';
-    } catch { /* the title stays editable */ }
-    api.mutate(d => { d.music = { yt, title: title.slice(0, 100) }; });
-    api.toast(title ? `« ${title} » sera sur ton profil.` : 'Morceau ajouté. Tu peux écrire son titre.');
-  });
+  bindSearch(el, '#trackQuery', async (q) => {
+    const { searchTracks } = await import('../api/deezer.js');
+    return (await searchTracks(q)).map(t => ({ ...t, line: t.artist }));
+  }, (t) => t.cover ? `<img src="${esc(t.cover)}" alt="">` : '<span></span>',
+  (t) => { api.mutate(d => { d.music = { id: t.id, title: t.title, artist: t.artist, cover: t.cover }; }); api.toast(`« ${t.title} » sera sur ton profil.`); });
 }
 
 // Banner framing: drag the image inside a frame shaped like the real banner
@@ -305,7 +292,7 @@ function bindSearch(el, sel, find, art, pick) {
       const v = q.value.trim();
       const items = await find(v);
       if (q.value.trim() !== v) return;
-      res.innerHTML = items.map((it, k) => `<li><button type="button" data-pick="${k}">${art(it)}<span><b>${esc(it.title)}</b><small>${esc([typeLabel(it.type), it.year].filter(Boolean).join(', '))}</small></span></button></li>`).join('')
+      res.innerHTML = items.map((it, k) => `<li><button type="button" data-pick="${k}">${art(it)}<span><b>${esc(it.title)}</b><small>${esc(it.line ?? [typeLabel(it.type), it.year].filter(Boolean).join(', '))}</small></span></button></li>`).join('')
         || '<li class="pe-empty">Aucun résultat.</li>';
       res.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pick(items[+b.dataset.pick]));
     }, 280);

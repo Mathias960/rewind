@@ -61,17 +61,10 @@ export function item(i) {
     poster: POSTER.test(i.poster || '') ? i.poster : '', backdrop: POSTER.test(i.backdrop || '') ? i.backdrop : '' };
 }
 const items = (a, max) => (Array.isArray(a) ? a.map(item).filter(Boolean).slice(0, max) : []);
-export const ytId = (v) => {
-  const s = String(v || '').trim();
-  if (/^[\w-]{11}$/.test(s)) return s;
-  const m = s.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
-  return m ? m[1] : '';
-};
 
 function music(m) {
   if (!m || typeof m !== 'object') return null;
-  if (ytId(m.yt)) return { yt: ytId(m.yt), title: str(m.title, 100) };
-  // older profiles: a Deezer track (30 s preview)
+  // a Deezer track (30 s preview); YouTube videos are no longer shown
   if (/^\d{1,15}$/.test(String(m.id || ''))) return { id: String(m.id), title: str(m.title, 80), artist: str(m.artist, 80),
     cover: /^https:\/\/[a-z0-9-]+\.dzcdn\.net\/[^\s"']+$/.test(m.cover || '') ? m.cover : '' };
   return null;

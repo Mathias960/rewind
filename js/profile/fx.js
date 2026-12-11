@@ -2,31 +2,34 @@
 // Nothing decorative runs here.
 
 export function mountProfile(root, design, { preview = false } = {}) {
-  // YouTube: the official embed, loaded on click only (no YouTube request before that)
-  const yt = root.querySelector('.pf-yt');
-  // not every video has a maxres thumbnail: YouTube then sends a 120 px placeholder or a 404
-  const th = yt?.querySelector('img');
-  if (th) {
-    const low = () => { if (!th.src.includes('hqdefault')) th.src = th.src.replace('maxresdefault', 'hqdefault'); };
-    th.onerror = low;
-    th.onload = () => { if (th.naturalWidth <= 120) low(); };
-    if (th.complete && th.naturalWidth && th.naturalWidth <= 120) low();
-  }
-  if (yt) yt.querySelector('.pf-yt-cover').onclick = async () => {
-    (await import('../player.js')).stop();   // one music at a time
-    const f = document.createElement('iframe');
-    f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt.dataset.yt)}?autoplay=1&rel=0&playsinline=1`;
-    f.title = 'Musique du profil';
-    f.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuses embeds without a referrer
-    f.allow = 'autoplay; encrypted-media; picture-in-picture';
-    f.allowFullscreen = true;
-    yt.replaceChildren(f);
-  };
+  if (!preview) bindTabs(root);
   if (design.music?.id) bindDeezer(root, design.music);
   if (!preview) bumpViews(root);
 }
 
-/* ── Older profiles: a Deezer extract through the site-wide player ─ */
+/* ── Tabs: one section on screen at a time (the editor picks them itself) ─ */
+function bindTabs(root) {
+  const tabs = [...root.querySelectorAll('.pf-tab')];
+  const show = (t) => {
+    tabs.forEach(x => {
+      const on = x === t;
+      x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1;
+      root.querySelector(`#pfp-${x.dataset.tab}`).hidden = !on;
+    });
+  };
+  tabs.forEach((t, k) => {
+    t.onclick = () => show(t);
+    t.onkeydown = (e) => {
+      const j = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault();
+      const n = tabs[(j + tabs.length) % tabs.length];
+      show(n); n.focus();
+    };
+  });
+}
+
+/* ── Music: a Deezer extract through the site-wide player ─ */
 async function bindDeezer(root, m) {
   const el = root.querySelector('.pf-dz');
   if (!el) return;

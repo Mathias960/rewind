@@ -24,7 +24,7 @@ export function renderNav() {
   return `
   <header class="nav">
     <div class="nv-main">
-      <a class="nv-logo" href="#/home" aria-label="Rewind, accueil"><i aria-hidden="true"></i>Rewind</a>
+      <a class="nv-logo" href="#/home" aria-label="Rewind, accueil">Rewind</a>
       <nav class="nv-tabs" aria-label="Catégories">${tabs}</nav>
       <div class="nv-right">
         <form class="nv-search" role="search" id="navSearch">
@@ -43,7 +43,7 @@ export function renderNav() {
     <div class="nv-sub">
       <nav class="nv-tabs" aria-label="Catégories">${tabs}</nav>
       <div class="ticker" aria-label="Tendances du jour">
-        <span class="ticker-label"><i class="dot" aria-hidden="true"></i>Tendances du jour</span>
+        <span class="ticker-label">Tendances du jour</span>
         <div class="ticker-view"><div class="ticker-track" id="ticker"></div></div>
       </div>
     </div>

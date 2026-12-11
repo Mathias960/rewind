@@ -309,7 +309,7 @@ body:not(.landing) #app { padding-top: var(--nav-h); }
   position: absolute; left: var(--gutter); bottom: clamp(90px, 14vh, 150px);
   width: min(620px, calc(100% - 2 * var(--gutter))); display: flex; flex-direction: column; align-items: flex-start; gap: 16px;
 }
-.hero-kicker { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 8px; background: rgba(11,11,7,.5); border: 1px solid var(--line-hi); backdrop-filter: blur(10px); color: var(--ink2); font-weight: 550; font-size: 13px; }
+.hero-kicker { font: italic 400 17px/1 var(--italic); color: var(--ink2); text-shadow: 0 1px 12px rgba(0,0,0,.5); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px rgba(61,220,151,.18); }
 .hero-title {
   font: 600 clamp(44px, 6vw, 88px)/.98 var(--display); letter-spacing: -.06em;
@@ -1281,11 +1281,9 @@ body.landing .view { padding: 0; }
 }
 
 /* ═════════ Navbar: one main row, trends ticker underneath ═════════ */
-.nav { position: fixed; inset: 0 0 auto; z-index: 100; background: rgba(11,11,8,.84); backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%); border-bottom: 1px solid var(--line); view-transition-name: nav; }
+.nav { position: fixed; inset: 0 0 auto; z-index: 100; background: #000; border-bottom: 1px solid rgba(255,255,255,.08); view-transition-name: nav; }
 .nv-main { height: 60px; padding: 0 var(--gutter); display: flex; align-items: center; gap: 28px; }
 .nv-logo { display: inline-flex; align-items: center; gap: 9px; font: 700 20px/1 var(--display); letter-spacing: -.06em; color: var(--ink); flex-shrink: 0; }
-.nv-logo i { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); display: grid; place-items: center; }
-.nv-logo i::before { content: ''; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent #fff; transform: scaleX(-1); margin-right: 2px; }
 .nv-tabs { display: flex; align-items: stretch; height: 100%; gap: 2px; min-width: 0; }
 .nv-link { position: relative; display: flex; align-items: center; padding: 0 11px; font: 550 14px/1 var(--font); letter-spacing: -.01em; color: var(--muted); white-space: nowrap; transition: color .15s; }
 .nv-link::after { content: ''; position: absolute; left: 11px; right: 11px; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--accent); transform: scaleX(0); transition: transform .25s var(--ease); }
@@ -1313,9 +1311,9 @@ body.landing .view { padding: 0; }
 .nv-me-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .nv-me-txt b { font: 600 13px/1 var(--font); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nv-me-txt small { font-size: 11.5px; line-height: 1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nv-sub { height: 37px; padding: 0 var(--gutter); display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line); }
+.nv-sub { height: 37px; padding: 0 var(--gutter); display: flex; align-items: center; gap: 14px; border-top: 1px solid rgba(255,255,255,.06); }
 .ticker { flex: 1; min-width: 0; display: flex; align-items: center; height: 100%; }
-.ticker-label { display: inline-flex; align-items: center; gap: 7px; height: 18px; padding-right: 16px; border-right: 1px solid var(--line-hi); font: 600 12px/1 var(--font); color: var(--ink2); white-space: nowrap; flex-shrink: 0; }
+.ticker-label { display: inline-flex; align-items: center; height: 18px; padding-right: 16px; border-right: 1px solid var(--line-hi); font: italic 400 13px/1 var(--italic); color: var(--ink2); white-space: nowrap; flex-shrink: 0; }
 .ticker-view { flex: 1; overflow: hidden; height: 100%; -webkit-mask: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 64px), transparent); mask: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 64px), transparent); }
 .ticker-track { display: flex; width: max-content; height: 100%; animation: tick var(--dur, 80s) linear infinite; }
 .ticker:hover .ticker-track { animation-play-state: paused; }

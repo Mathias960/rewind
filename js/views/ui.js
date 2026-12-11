@@ -122,7 +122,7 @@ export async function hero(items, kicker) {
     <article class="hero-slide${i === 0 ? ' on' : ''}" data-i="${i}" ${i ? 'aria-hidden="true"' : ''}>
       <img class="hero-img" src="${esc(s.backdrop)}" alt="" ${i ? 'fetchpriority="low"' : 'fetchpriority="high"'} decoding="async">
       <div class="hero-copy">
-        <p class="hero-kicker"><span class="dot" aria-hidden="true"></span>${esc(kicker)}</p>
+        <p class="hero-kicker">${esc(kicker)}</p>
         <h1 class="hero-title">${esc(s.title)}<span class="hero-alt">${esc([typeLabel(s.type), s.year].filter(Boolean).join(', '))}</span></h1>
         ${s.score ? `<p class="hero-meta">${scoreBadge(s.score)}<span>sur TMDB</span></p>` : ''}
         ${s.overview ? `<p class="hero-overview">${esc(s.overview)}</p>` : ''}

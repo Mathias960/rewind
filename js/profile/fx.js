@@ -2,20 +2,63 @@
 // Nothing decorative runs here.
 
 export function mountProfile(root, design, { preview = false } = {}) {
-  if (!preview) bindTabs(root);
+  bindTabs(root, preview);
   if (design.music?.id) bindDeezer(root, design.music);
   if (!preview) bumpViews(root);
 }
 
 /* ── Tabs: one section on screen at a time (the editor picks them itself) ─ */
-function bindTabs(root) {
-  const tabs = [...root.querySelectorAll('.pf-tab')];
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// items of a list come in one after the other
+function cascade(els, from = 0) {
+  if (calm()) return;
+  els.forEach((e, k) => {
+    e.classList.remove('pf-rise'); void e.offsetWidth;
+    e.style.setProperty('--i', Math.min(from + k, 14));
+    e.classList.add('pf-rise');
+    e.addEventListener('animationend', () => e.classList.remove('pf-rise'), { once: true });
+  });
+}
+const items = (panel) => [...panel.querySelectorAll(':scope > ul > li, :scope > ol > li, .pf-month, .pf-nums > div, .pf-split, .pf-hist, .pf-gallery > a, .pf-quote')];
+
+function bindTabs(root, preview) {
+  const bar = root.querySelector('.pf-tabs');
+  if (!bar) return;
+  const tabs = [...bar.querySelectorAll('.pf-tab')];
+  // one underline that slides from tab to tab
+  const ind = Object.assign(document.createElement('i'), { className: 'pf-tab-ind' });
+  ind.setAttribute('aria-hidden', 'true');
+  bar.append(ind); bar.classList.add('has-ind');
+  const place = (t, animate = true) => {
+    const pad = t === tabs[0] ? 0 : 12;
+    if (!animate) ind.style.transition = 'none';
+    ind.style.transform = `translateX(${t.offsetLeft + pad}px) scaleX(${t.offsetWidth - pad - 12})`;
+    if (!animate) { void ind.offsetWidth; ind.style.transition = ''; }
+  };
+  let cur = tabs.find(t => t.getAttribute('aria-selected') === 'true') || tabs[0];
+  place(cur, false);
+  new ResizeObserver(() => place(cur, false)).observe(bar);
+  if (preview) return;
+
+  const whoEls = [...root.querySelectorAll('.pf-who > [data-edit] > *:not(.pf-av), .pf-who > .pf-counts, .pf-who > .pf-music')];
+  cascade(whoEls);
+  cascade([bar], 2);
+  cascade(items(root.querySelector(`#pfp-${cur.dataset.tab}`)), 3);
+
   const show = (t) => {
-    tabs.forEach(x => {
-      const on = x === t;
-      x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1;
-      root.querySelector(`#pfp-${x.dataset.tab}`).hidden = !on;
-    });
+    if (t === cur) return;
+    const dir = tabs.indexOf(t) > tabs.indexOf(cur) ? 1 : -1;
+    tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; });
+    root.querySelector(`#pfp-${cur.dataset.tab}`).hidden = true;
+    const panel = root.querySelector(`#pfp-${t.dataset.tab}`);
+    panel.hidden = false;
+    cur = t; place(t);
+    root.querySelector('.pf-panels').scrollTop = 0;
+    if (calm()) return;
+    panel.animate([{ opacity: 0, transform: `translateX(${dir * 28}px)`, filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+      { duration: 420, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    cascade(items(panel));
   };
   tabs.forEach((t, k) => {
     t.onclick = () => show(t);

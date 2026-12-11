@@ -28,10 +28,23 @@ const album = (a) => ({
   score: null,
 });
 
+// Deezer genre ids: each genre chart is its own top albums
+const GENRE = { rap: 116, pop: 132, fr: 52, rnb: 165, electro: 106, rock: 152 };
 export async function albums(kind = 'chart') {
-  const path = { chart: '/chart/0/albums?limit=30', releases: '/editorial/0/releases?limit=30', rap: '/chart/116/albums?limit=30' }[kind];
+  const path = kind === 'releases' ? '/editorial/0/releases?limit=40'
+    : kind === 'selection' ? '/editorial/0/selection'
+    : `/chart/${GENRE[kind] ?? 0}/albums?limit=40`;
   const data = await jsonp(path);
   return (data?.data || []).filter(a => a.cover_xl).map(album);
+}
+
+// Top tracks of the day, for the numbered chart on the music page
+export async function topTracks(limit = 50) {
+  const data = await jsonp(`/chart/0/tracks?limit=${limit}`);
+  return (data?.data || []).map(t => ({
+    id: String(t.id), title: t.title, artist: t.artist?.name || '', cover: t.album?.cover_medium || '',
+    href: t.album?.id ? `#/m/music/${t.album.id}` : '',
+  }));
 }
 
 export async function searchAlbums(q) {

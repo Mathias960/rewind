@@ -79,11 +79,18 @@ const PAGES = {
     ],
   },
   music: {
-    title: ['Musique', 'Les albums qui tournent en ce moment'],
+    title: ['Musique', 'Ce qui tourne en France aujourd’hui, d’après Deezer'],
+    tracks: true,
     rails: [
-      ['Top 10 des albums', 'music:chart', { top10: true }],
-      ['Nouveautés', 'music:releases'],
+      ['Albums du moment', 'music:chart'],
+      ['Nouveautés', 'music:releases', { sub: 'Les sorties de la semaine' }],
+      ['La sélection Deezer', 'music:selection'],
       ['Rap', 'music:rap'],
+      ['Pop', 'music:pop'],
+      ['Chanson française', 'music:fr'],
+      ['R&B', 'music:rnb'],
+      ['Électro', 'music:electro'],
+      ['Rock', 'music:rock'],
     ],
   },
   book: {
@@ -110,6 +117,34 @@ const PAGES = {
 
 const SIMPLE = {};
 
+// Music: the top 50 tracks as a numbered list, five rows per column, played in place
+async function chart() {
+  const { topTracks } = await import('../api/deezer.js');
+  const tracks = await topTracks().catch(() => []);
+  if (!tracks.length) return '';
+  return `
+  <section class="rail tk" aria-label="Top 50 des titres">
+    <header class="rail-head">
+      <div>
+        <h2 class="rail-title">Top 50 des titres</h2>
+        <p class="rail-sub">Clique sur un titre pour écouter un extrait</p>
+      </div>
+      <div class="rail-arrows">
+        <button type="button" class="rail-btn" data-dir="-1" aria-label="Précédent"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="rail-btn" data-dir="1" aria-label="Suivant"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </header>
+    <ol class="rail-track tk-list">
+      ${tracks.map((t, i) => `
+      <li><button type="button" class="tk-row" data-i="${i}" data-id="${esc(t.id)}" data-title="${esc(t.title)}" data-artist="${esc(t.artist)}" data-cover="${esc(t.cover)}" data-href="${esc(t.href)}">
+        <span class="tk-n">${i + 1}</span>
+        <span class="tk-cover"><img src="${esc(t.cover)}" alt="" loading="lazy" decoding="async"><svg class="tk-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg><i class="tk-eq" aria-hidden="true"><b></b><b></b><b></b></i></span>
+        <span class="tk-text"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></span>
+      </button></li>`).join('')}
+    </ol>
+  </section>`;
+}
+
 export async function renderCatalog(type = 'film') {
   const page = PAGES[type];
   if (page?.title) {
@@ -118,7 +153,7 @@ export async function renderCatalog(type = 'film') {
       <h1 class="page-title">${esc(page.title[0])}</h1>
       <p class="page-sub">${esc(page.title[1])}</p>
     </div>
-    <div class="shelves shelves-flat">${page.rails.map(([t, src, o]) => rail(t, src, o)).join('')}</div>`;
+    <div class="shelves shelves-flat">${page.tracks ? await chart() : ''}${page.rails.map(([t, src, o]) => rail(t, src, o)).join('')}</div>`;
   }
   if (page) {
     const items = page.hero.startsWith('games:') ? await (await import('../api/games.js')).games(page.hero.slice(6)) : await list(page.hero);

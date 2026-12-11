@@ -93,7 +93,30 @@ export function bindUI(root) {
   }), { rootMargin: '800px 0px' });
   root.querySelectorAll('.rail[data-src]').forEach(sec => io.observe(sec));
   root.querySelectorAll('.rail:not([data-src])').forEach(bindArrows);
+  root.querySelectorAll('.tk-list').forEach(bindChart);
   root.querySelectorAll('.hero').forEach(bindHero);
+}
+
+function bindChart(list) {
+  const rows = [...list.querySelectorAll('.tk-row')];
+  const queue = rows.map(r => ({ id: r.dataset.id, title: r.dataset.title, artist: r.dataset.artist, cover: r.dataset.cover, href: r.dataset.href }));
+  const mark = ({ detail: d }) => rows.forEach(r => {
+    const on = d.source === 'chart' && d.track?.id === r.dataset.id;
+    r.classList.toggle('is-on', on);
+    r.classList.toggle('is-playing', on && d.playing);
+  });
+  import('../player.js').then(P => {
+    mark({ detail: P.state() });
+    list.addEventListener('click', (e) => {
+      const row = e.target.closest('.tk-row');
+      if (!row) return;
+      const s = P.state();
+      if (s.source === 'chart' && s.track?.id === row.dataset.id) P.toggle();
+      else P.play(queue, +row.dataset.i, { source: 'chart' });
+    });
+  });
+  window.addEventListener('player:change', mark);
+  window.addEventListener('hashchange', () => window.removeEventListener('player:change', mark), { once: true });
 }
 
 function bindArrows(sec) {

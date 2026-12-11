@@ -42,6 +42,39 @@ const text = (S, path, label, max, ph = '', area = false) => `
     ${area ? `<textarea data-k="${path}" maxlength="${max}" rows="4" placeholder="${esc(ph)}">${esc(at(S, path) || '')}</textarea>`
       : `<input type="text" data-k="${path}" maxlength="${max}" value="${esc(at(S, path) || '')}" placeholder="${esc(ph)}">`}</label>`;
 const h = (t, sub = '') => `<h3 class="pe-h">${t}${sub ? `<small>${sub}</small>` : ''}</h3>`;
+// A titled block of controls
+const grp = (t, sub, body) => `<section class="pe-grp">${h(t, sub)}${body}</section>`;
+
+const EMOJI_CATS = [
+  ['Ciné et séries', ['🎬', '🍿', '🎥', '📺', '🎞️', '🎭', '🎟️', '📽️']],
+  ['Ambiance', ['🌙', '⭐', '✨', '🔥', '🌸', '🌈', '❄️', '⚡']],
+  ['Créatures', ['🦋', '🐱', '🦊', '🐉', '👻', '👽', '🤖', '💀']],
+  ['Objets', ['👑', '🎧', '🎮', '📚', '🎸', '💎', '🕹️', '🧸']],
+];
+// widget type: [svg path, colour]
+const WMETA = {
+  about: ['<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', '#60a5fa'],
+  favorites: ['<path d="M12 20.5s-8-4.6-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.1c0 5.8-8 10.4-8 10.4z"/>', '#f472b6'],
+  top5: ['<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', '#fbbf24'],
+  quote: ['<path d="M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6"/>', '#a78bfa'],
+  gallery: ['<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', '#34d399'],
+  socials: ['<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', '#38bdf8'],
+  stats: ['<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', '#fb923c'],
+  activity: ['<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', '#4ade80'],
+  reviews: ['<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>', '#f87171'],
+};
+const wicon = (k) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WMETA[k][0]}</svg>`;
+const THEME_MOOD = {
+  default: 'Le noir et rouge de Rewind', midnight: 'Ciel étoilé, filantes', sakura: 'Rose tendre, pétales', cyberpunk: 'Néons jaunes et cyan',
+  anime: 'Coucher de soleil pop', gothic: 'Sombre et grain de film', neon: 'Salle d’arcade', minimal: 'Rien de trop',
+  glass: 'Verre dépoli, aurore', sunset: 'Orange chaud', ocean: 'Abysses et bulles', cherry: 'Cerisier en fleur',
+};
+export const PANEL_HINT = {
+  identity: 'Ton nom, ton pseudo, ta bio et tes liens.', appearance: 'Le style de ton nom et la forme de ta page.',
+  banner: 'Le haut de ta carte de profil.', avatar: 'Ta photo, sa forme et son cadre.', colors: 'Une couleur suffit, le reste s’accorde.',
+  decorations: 'Un emoji sur ton avatar et tes badges.', widgets: 'Les blocs de ta page : ajoute, règle, masque.',
+  sections: 'L’ordre et la taille des blocs.', themes: 'Un look complet en un clic.', effects: 'Particules, lumière et mouvement.',
+};
 
 /* ── Image picking shared by banner, background, avatar, gallery ─ */
 function pickFile(accept) {
@@ -98,51 +131,61 @@ export const RENDER = {
     ${h('Couleurs du nom')}
     <div class="pe-colors">${color(S, 'design.colors.name', 'Nom affiché')}${color(S, 'design.colors.handle', 'Pseudo')}</div>`,
 
-  appearance: (S) => `
-    ${h('Police du nom')}
-    ${tiles(S, 'design.name.font', FONTS, (k) => `<b class="font-${k}" data-name>${esc(S.identity.display_name || S.identity.username)}</b>`, 'pe-tiles-text')}
-    ${h('Effet du nom')}
-    ${tiles(S, 'design.name.effect', NAME_FX, (k) => `<b class="nfx-${k}" data-name>${esc(S.identity.display_name || S.identity.username)}</b>`, 'pe-tiles-text')}
-    ${h('Mise en page')}
-    <div class="pe-tiles pe-tiles-layout" role="radiogroup" aria-label="Disposition">
+  appearance: (S) => {
+    const name = esc(S.identity.display_name || S.identity.username);
+    const st = `style="--accent:${S.design.colors.accent};color:${S.design.colors.name}"`;
+    return `
+    ${grp('Police du nom', 'avec ton effet actuel', tiles(S, 'design.name.font', FONTS, (k) => `<b class="font-${k} nfx-${S.design.name.effect}" ${st} data-name>${name}</b>`, 'pe-names'))}
+    ${grp('Effet du nom', 'avec ta police actuelle', tiles(S, 'design.name.effect', NAME_FX, (k) => `<b class="font-${S.design.name.font} nfx-${k}" ${st} data-name>${name}</b>`, 'pe-names'))}
+    ${grp('Mise en page', '', `<div class="pe-tiles pe-tiles-layout" role="radiogroup" aria-label="Disposition">
       ${[[2, 'Carte à côté'], [1, 'Carte en haut']].map(([k, l]) => `<label class="pe-tile"><input type="radio" name="design.layout.columns" data-k="design.layout.columns" value="${k}"${S.design.layout.columns === k ? ' checked' : ''}>
         <span class="pe-tile-art pe-lay pe-lay-${k}"><i></i><i></i><i></i><i></i></span><span class="pe-tile-name">${l}</span></label>`).join('')}
-    </div>
-    ${seg(S, 'design.layout.width', [['normal', 'Normale'], ['wide', 'Large']], 'Largeur de page')}
-    ${h('Surfaces', 'cartes et widgets')}
-    ${range(S, 'design.surface.opacity', 'Opacité', 0, 100, '%')}
-    ${range(S, 'design.surface.blur', 'Flou d’arrière-plan', 0, 40, 'px')}
-    ${range(S, 'design.surface.radius', 'Arrondi', 0, 32, 'px')}
-    ${range(S, 'design.surface.shadow', 'Intensité des ombres', 0, 100, '%')}`,
+    </div>${seg(S, 'design.layout.width', [['normal', 'Normale'], ['wide', 'Large']], 'Largeur de page')}`)}
+    ${grp('Cartes et widgets', 'leur matière', `
+      ${range(S, 'design.surface.opacity', 'Opacité', 0, 100, '%')}
+      ${range(S, 'design.surface.blur', 'Flou d’arrière-plan', 0, 40, 'px')}
+      ${range(S, 'design.surface.radius', 'Arrondi', 0, 32, 'px')}
+      ${range(S, 'design.surface.shadow', 'Ombres', 0, 100, '%')}`)}`;
+  },
 
   banner: (S, ctx) => {
     const b = S.design.banner;
     const backs = ctx.backdrops(S);
+    const modeArt = (k) => k === 'scene' ? sceneArt(b.scene)
+      : k === 'image' ? (b.image ? `<img src="${esc(b.image)}" alt="">` : `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>`)
+      : k === 'gradient' ? `<span class="pe-fill" style="background:linear-gradient(${b.angle}deg, ${b.from}, ${b.to})"></span>`
+      : `<span class="pe-fill" style="background:${b.solid}"></span>`;
+    const tints = ['#000000', '#ffffff', S.design.colors.primary, S.design.colors.accent, '#e8173c', '#7c3aed', '#0ea5e9', '#f59e0b'];
     return `
-    ${seg(S, 'design.banner.mode', BANNER_MODES, 'Type')}
-    ${b.mode === 'scene' ? `${h('Ambiance')}${tiles(S, 'design.banner.scene', SCENES, sceneArt, 'pe-tiles-scene')}` : ''}
-    ${b.mode === 'image' ? `
-      ${h('Image', 'JPG, PNG, WebP ou GIF')}
-      <div class="pe-row"><button type="button" class="pp-btn" data-act="banner-upload">Envoyer une image</button>${b.image ? '<button type="button" class="pp-btn" data-act="banner-clear">Retirer</button>' : ''}</div>
-      ${backs.length ? `<p class="fine">Ou une image tirée de tes widgets :</p>
+    ${grp('Fond de la bannière', '', tiles(S, 'design.banner.mode', BANNER_MODES, modeArt, 'pe-tiles-4'))}
+    ${b.mode === 'scene' ? grp('Ambiance', 'animée', tiles(S, 'design.banner.scene', SCENES, sceneArt, 'pe-tiles-scene')) : ''}
+    ${b.mode === 'image' ? grp('Image', 'JPG, PNG, WebP ou GIF', `
+      <div class="pe-row"><button type="button" class="pp-btn pp-btn-main" data-act="banner-upload">${b.image ? 'Changer l’image' : 'Envoyer une image'}</button>${b.image ? '<button type="button" class="pp-btn" data-act="banner-clear">Retirer</button>' : ''}</div>
+      ${backs.length ? `<p class="fine">Ou une affiche de tes widgets :</p>
         <div class="pe-backs">${backs.map(u => `<button type="button" class="pe-back${u === b.image ? ' on' : ''}" data-back="${esc(u)}"><img src="${esc(hq(u, 'w780'))}" alt=""></button>`).join('')}</div>` : ''}
-      ${b.image ? `${h('Cadrage')}${range(S, 'design.banner.x', 'Position horizontale', 0, 100, '%')}${range(S, 'design.banner.y', 'Position verticale', 0, 100, '%')}${range(S, 'design.banner.zoom', 'Zoom', 100, 250, '%')}` : ''}` : ''}
-    ${b.mode === 'gradient' ? `${h('Dégradé')}<div class="pe-colors">${color(S, 'design.banner.from', 'Départ')}${color(S, 'design.banner.to', 'Arrivée')}</div>${range(S, 'design.banner.angle', 'Angle', 0, 360, '°')}` : ''}
-    ${b.mode === 'solid' ? `${h('Couleur')}<div class="pe-colors">${color(S, 'design.banner.solid', 'Fond')}</div>` : ''}
-    ${h('Superposition de couleur')}
-    <div class="pe-colors">${color(S, 'design.banner.overlay', 'Couleur')}</div>
-    ${range(S, 'design.banner.overlayAlpha', 'Intensité', 0, 90, '%')}
-    ${seg(S, 'design.banner.height', [['sm', 'Basse'], ['md', 'Moyenne'], ['lg', 'Haute']], 'Hauteur')}`;
+      ${b.image ? `${range(S, 'design.banner.x', 'Position horizontale', 0, 100, '%')}${range(S, 'design.banner.y', 'Position verticale', 0, 100, '%')}${range(S, 'design.banner.zoom', 'Zoom', 100, 250, '%')}` : ''}`) : ''}
+    ${b.mode === 'gradient' ? grp('Dégradé', '', `<div class="pe-gradbar" style="background:linear-gradient(90deg, ${b.from}, ${b.to})"></div><div class="pe-cls">${color(S, 'design.banner.from', 'Départ')}${color(S, 'design.banner.to', 'Arrivée')}</div>${range(S, 'design.banner.angle', 'Angle', 0, 360, '°')}`) : ''}
+    ${b.mode === 'solid' ? grp('Couleur', '', `<div class="pe-cls">${color(S, 'design.banner.solid', 'Fond')}</div>`) : ''}
+    ${grp('Teinte', 'un voile de couleur par-dessus', `
+      <div class="pe-tints">
+        <button type="button" class="pe-tint pe-tint-none${b.overlayAlpha ? '' : ' on'}" data-tint="" aria-label="Aucune teinte"></button>
+        ${tints.map(c => `<button type="button" class="pe-tint${b.overlayAlpha && b.overlay.toLowerCase() === c.toLowerCase() ? ' on' : ''}" data-tint="${c}" style="--c:${c}" aria-label="Teinte ${c}"></button>`).join('')}
+      </div>
+      ${b.overlayAlpha ? `${range(S, 'design.banner.overlayAlpha', 'Intensité', 0, 90, '%')}<div class="pe-cls">${color(S, 'design.banner.overlay', 'Couleur exacte')}</div>` : ''}`)}
+    ${grp('Hauteur', '', tiles(S, 'design.banner.height', [['sm', 'Basse'], ['md', 'Moyenne'], ['lg', 'Haute']], (k) => `<span class="pe-hgt pe-hgt-${k}"><i></i><b></b></span>`, 'pe-tiles-3'))}`;
   },
 
-  avatar: (S, ctx) => `
-    <div class="pe-av-head">${avatarHtml(ctx.identityView(S), S.design)}
-      <div class="pe-row"><button type="button" class="pp-btn pp-btn-main" data-act="avatar-upload">Changer la photo</button>${S.identity.avatar_url ? '<button type="button" class="pp-btn" data-act="avatar-clear">Retirer</button>' : ''}</div></div>
-    <p class="fine">Tu pourras zoomer et placer l’image avant de l’envoyer.</p>
-    ${seg(S, 'design.avatar.shape', SHAPES, 'Forme')}
-    ${seg(S, 'design.avatar.size', [['md', 'Moyen'], ['lg', 'Grand']], 'Taille')}
-    ${h('Cadre')}
-    ${tiles(S, 'design.avatar.frame', FRAMES, (k) => `<span class="pe-mini-av">${avatarHtml(ctx.identityView(S), { ...S.design, avatar: { ...S.design.avatar, frame: k, deco: '' } })}</span>`, 'pe-tiles-av')}`,
+  avatar: (S, ctx) => {
+    const me = ctx.identityView(S);
+    const mini = (av) => `<span class="pe-mini-av">${avatarHtml(me, { ...S.design, avatar: { ...S.design.avatar, deco: '', ...av } })}</span>`;
+    return `
+    <div class="pe-av-card">${avatarHtml(me, S.design)}
+      <div><b>Ta photo</b><small>Tu pourras zoomer et la placer avant de l’envoyer. GIF accepté.</small>
+        <div class="pe-row"><button type="button" class="pp-btn pp-btn-main" data-act="avatar-upload">${S.identity.avatar_url ? 'Changer' : 'Envoyer une photo'}</button>${S.identity.avatar_url ? '<button type="button" class="pp-btn" data-act="avatar-clear">Retirer</button>' : ''}</div></div></div>
+    ${grp('Forme', '', tiles(S, 'design.avatar.shape', SHAPES, (k) => mini({ shape: k, frame: 'none' }), 'pe-tiles-av pe-tiles-3'))}
+    ${grp('Taille', 'dans ta carte', tiles(S, 'design.avatar.size', [['md', 'Moyen'], ['lg', 'Grand']], (k) => `<span class="pe-avsz pe-avsz-${k}"><i></i><b></b><b></b></span>`, 'pe-tiles-2'))}
+    ${grp('Cadre', '', tiles(S, 'design.avatar.frame', FRAMES, (k) => mini({ frame: k }), 'pe-tiles-av'))}`;
+  },
 
   colors: (S) => {
     const bg = S.design.bg;
@@ -172,32 +215,36 @@ export const RENDER = {
 
   decorations: (S, ctx) => {
     const earned = badges(ctx.profile, ctx.list);
+    const av = S.design.avatar;
     return `
-    ${h('Décoration d’avatar', 'un emoji posé sur ton avatar')}
-    <div class="pe-row">
-      <button type="button" class="pe-emoji pe-emoji-lg" data-emoji-for="design.avatar.deco" aria-label="Choisir la décoration">${esc(S.design.avatar.deco || '+')}</button>
-      ${S.design.avatar.deco ? '<button type="button" class="pp-btn" data-act="deco-clear">Retirer</button>' : ''}
-    </div>
-    <div class="pe-quick">${['👑', '🎧', '🌸', '🔥', '⭐', '🦋', '🎬', '🍿', '🎮', '📚', '💀', '🌙'].map(e => `<button type="button" data-set="design.avatar.deco" data-v="${e}">${e}</button>`).join('')}</div>
-    ${S.design.avatar.deco ? seg(S, 'design.avatar.decoSpot', DECO_SPOTS, 'Position') : ''}
-    ${h('Badges visibles', 'gagnés avec ton journal')}
-    ${earned.length ? `<div class="pe-badges">${earned.map((b) => { const [k, l, why] = b; return `
-      <label class="pe-toggle"><input type="checkbox" data-badge="${k}"${S.design.badges.hidden.includes(k) ? '' : ' checked'}><i class="pe-sw" aria-hidden="true"></i>
-        <span><b><ul class="pp-badges" style="margin:0">${badgeHtml(b)}</ul>${esc(l)}<em>${TIERS[b[3]]}</em></b><small>${esc(why)}</small></span></label>`; }).join('')}</div>`
-      : '<p class="pe-empty">Tu n’as pas encore de badge. Note ton premier titre pour gagner « Premier pas ».</p>'}`;
+    ${grp('Décoration d’avatar', 'un emoji posé dessus', `
+      <div class="pe-deco">
+        <div class="pe-deco-av">${avatarHtml(ctx.identityView(S), S.design)}
+          ${av.deco ? DECO_SPOTS.map(([k, l]) => `<label class="pe-spot pe-spot-${k}" title="${l}"><input type="radio" name="design.avatar.decoSpot" data-k="design.avatar.decoSpot" value="${k}"${av.decoSpot === k ? ' checked' : ''}><i></i><span class="sr-only">${l}</span></label>`).join('') : ''}</div>
+        <div class="pe-deco-side"><b>${av.deco ? 'Clique un rond pour la déplacer' : 'Choisis un emoji'}</b>
+          <div class="pe-row"><button type="button" class="pp-btn" data-emoji-for="design.avatar.deco">Tous les emojis</button>${av.deco ? '<button type="button" class="pp-btn" data-act="deco-clear">Retirer</button>' : ''}</div></div>
+      </div>
+      ${EMOJI_CATS.map(([cat, list]) => `<p class="pe-cat">${cat}</p><div class="pe-quick">${list.map(e => `<button type="button" class="${av.deco === e ? 'on' : ''}" data-set="design.avatar.deco" data-v="${e}">${e}</button>`).join('')}</div>`).join('')}`)}
+    ${grp('Badges', earned.length ? 'clique pour afficher ou masquer' : '', earned.length ? `<div class="pe-bdgs">${earned.map((b) => { const [k, l, why, tier] = b; return `
+      <label class="pe-bdg"><input type="checkbox" data-badge="${k}"${S.design.badges.hidden.includes(k) ? '' : ' checked'}>
+        <ul class="pp-badges">${badgeHtml(b)}</ul><b>${esc(l)}</b><em class="t-${tier}">${TIERS[tier]}</em><small>${esc(why)}</small></label>`; }).join('')}</div>`
+      : '<p class="pe-empty">Tu n’as pas encore de badge. Note ton premier titre pour gagner « Premier pas ».</p>')}`;
   },
 
   widgets: (S, ctx) => {
     const w = S.design.widgets.find(x => x.id === ctx.selected);
     if (w) return widgetEditor(S, w, ctx);
+    const ws = S.design.widgets;
     return `
-    ${h('Ajouter un widget')}
-    <div class="pe-lib">${Object.entries(WIDGETS).map(([k, m]) => `
-      <button type="button" class="pe-lib-item" data-add="${k}"><b>${esc(m.label)}</b><small>${esc(m.hint)}</small></button>`).join('')}</div>
-    ${h('Tes widgets', 'clique pour les régler')}
-    ${S.design.widgets.length ? `<ul class="pe-wlist">${S.design.widgets.map(x => `
-      <li><button type="button" data-select="${esc(x.id)}"><b>${esc(x.title || WIDGETS[x.type].label)}</b><small>${esc(WIDGETS[x.type].label)}${x.on ? '' : ', masqué'}${x.visible === 'private' ? ', privé' : ''}</small></button></li>`).join('')}</ul>`
-      : '<p class="pe-empty">Aucun widget pour l’instant. Commence par « À propos de moi » ou « Mes préférés ».</p>'}`;
+    ${grp('Sur ton profil', ws.length ? 'clique un bloc pour le régler' : '', ws.length ? `
+      <div class="pe-map">${ws.map(x => `<button type="button" class="pe-map-b pe-map-${x.size}${x.on ? '' : ' is-off'}" data-select="${esc(x.id)}" style="--c:${WMETA[x.type][1]}">
+        <i>${wicon(x.type)}</i><b>${esc(x.title || WIDGETS[x.type].label)}</b>${x.on ? '' : '<small>masqué</small>'}${x.visible === 'private' ? '<small>privé</small>' : ''}</button>`).join('')}</div>
+      <p class="fine">Les blocs sont rangés comme sur ta page. L’ordre et la taille se changent aussi dans Sections.</p>`
+      : '<p class="pe-empty">Ton profil n’a pas encore de widget. Ajoute-en un ci-dessous.</p>')}
+    ${grp('Ajouter un widget', `${ws.length}/24`, `<div class="pe-lib">${Object.entries(WIDGETS).map(([k, m]) => {
+      const n = ws.filter(x => x.type === k).length;
+      return `<button type="button" class="pe-lib-item" data-add="${k}" style="--c:${WMETA[k][1]}"><i>${wicon(k)}</i>
+        <span><b>${esc(m.label)}${n ? `<em>déjà ${n}</em>` : ''}</b><small>${esc(m.hint)}</small></span><span class="pe-lib-plus" aria-hidden="true">+</span></button>`; }).join('')}</div>`)}`;
   },
 
   sections: (S) => `
@@ -216,10 +263,11 @@ export const RENDER = {
       </li>`).join('')}</ol>` : '<p class="pe-empty">Ajoute des widgets pour organiser tes sections.</p>'}`,
 
   themes: (S) => `
-    <p class="fine">Un thème change les couleurs, les surfaces, le fond et les effets. Tes textes, ton avatar, ta bannière et tes widgets ne bougent pas, et Ctrl+Z annule.</p>
+    <p class="fine">Un thème change les couleurs, les surfaces, le fond et les effets. Tes textes, ton avatar, ta bannière et tes widgets restent, et Ctrl+Z annule.</p>
     <div class="pe-themes">${THEMES.map(([k, l, t]) => `
-      <button type="button" class="pe-theme${S.design.theme === k ? ' on' : ''}" data-theme="${k}" style="--a:${t.colors.primary};--b:${t.colors.secondary};--c:${t.colors.card};--x:${t.colors.accent}">
-        <span class="pe-theme-art">${sceneArt(t.banner.scene)}<i></i><i></i><i></i></span><b>${esc(l)}</b></button>`).join('')}</div>`,
+      <button type="button" class="pe-theme${S.design.theme === k ? ' on' : ''}" data-theme="${k}" style="--a:${t.colors.primary};--b:${t.bg.mode === 'gradient' ? t.bg.from : t.bg.solid};--b2:${t.bg.to || t.bg.solid};--c:${t.colors.card};--x:${t.colors.accent};--t:${t.colors.text}">
+        <span class="pe-theme-art">${sceneArt(t.banner.scene)}<i class="t-card"><i class="t-av"></i><i class="t-l1"></i><i class="t-l2"></i></i><i class="t-w1"></i><i class="t-w2"></i><i class="t-w3"></i></span>
+        <span class="pe-theme-meta"><b>${esc(l)}</b><small>${THEME_MOOD[k] || ''}</small></span></button>`).join('')}</div>`,
 
   effects: (S) => `
     ${h('Particules', 'elles fuient ta souris')}
@@ -257,15 +305,12 @@ function widgetEditor(S, w, ctx) {
   const items = w.data.items || [];
   return `
     <button type="button" class="pe-back-link" data-select="">← Tous les widgets</button>
-    <h3 class="pe-h">${esc(meta.label)}</h3>
+    <div class="pe-w-head" style="--c:${WMETA[w.type][1]}"><i>${wicon(w.type)}</i><span><b>${esc(w.title || meta.label)}</b><small>${esc(meta.hint)}</small></span></div>
     ${text(S, `${p}.title`, 'Titre', 60, meta.label)}
     ${text(S, `${p}.desc`, 'Description', 160, 'Une ligne sous le titre (facultatif)')}
     ${seg(S, `${p}.visible`, [['public', 'Tout le monde'], ['private', 'Moi seulement']], 'Visibilité')}
-    <div class="pe-field"><span class="pe-label">Taille dans la grille</span>
-      <div class="pe-seg pe-seg-size" role="radiogroup" aria-label="Taille">
-        ${SIZES.map(([k, l]) => `<label><input type="radio" name="${p}.size" data-k="${p}.size" value="${k}"${w.size === k ? ' checked' : ''}><span><i class="pe-sz pe-sz-${k}"></i>${l}</span></label>`).join('')}
-      </div></div>
-    ${seg(S, `${p}.style`, WIDGET_STYLES, 'Apparence')}
+    ${grp('Taille dans la grille', SIZES.find(([k]) => k === w.size)[1], tiles(S, `${p}.size`, SIZES, (k) => `<span class="pe-szart pe-szart-${k}">${'<i></i>'.repeat(8)}</span>`, 'pe-tiles-5'))}
+    ${grp('Apparence', '', tiles(S, `${p}.style`, WIDGET_STYLES, (k) => `<span class="pe-stl pe-stl-${k}"><i></i><i></i></span>`, 'pe-tiles-4'))}
     ${meta.variants.length ? seg(S, `${p}.variant`, meta.variants, 'Présentation') : ''}
     ${toggle(S, `${p}.on`, 'Afficher ce widget')}
 
@@ -296,7 +341,7 @@ function widgetEditor(S, w, ctx) {
 export function bindPanel(id, el, api) {
   const S = api.state;
   // quick-set buttons (decoration emoji)
-  el.querySelectorAll('[data-set]').forEach(b => b.onclick = () => api.set(b.dataset.set, b.dataset.v));
+  el.querySelectorAll('[data-set]').forEach(b => b.onclick = () => api.set(b.dataset.set, b.dataset.v, { panel: true }));
   el.querySelectorAll('[data-emoji-for]').forEach(b => b.onclick = async () => {
     const e = await api.pickEmoji(b);
     if (e !== null) api.set(b.dataset.emojiFor, e, { panel: true });
@@ -315,6 +360,11 @@ export function bindPanel(id, el, api) {
   act('avatar-clear', () => api.set('identity.avatar_url', '', { panel: true }));
   act('deco-clear', () => api.set('design.avatar.deco', '', { panel: true }));
 
+  el.querySelectorAll('[data-tint]').forEach(b => b.onclick = () => api.mutate(d => {
+    if (!b.dataset.tint) { d.banner.overlayAlpha = 0; return; }
+    d.banner.overlay = b.dataset.tint;
+    if (!d.banner.overlayAlpha) d.banner.overlayAlpha = 35;
+  }));
   el.querySelectorAll('[data-badge]').forEach(c => c.onchange = () => {
     const hidden = new Set(S.design.badges.hidden);
     c.checked ? hidden.delete(c.dataset.badge) : hidden.add(c.dataset.badge);

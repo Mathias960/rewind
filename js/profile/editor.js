@@ -4,7 +4,7 @@ import { esc } from '../utils.js';
 import { defaults, normalise } from './design.js';
 import { pageHtml } from './render.js';
 import { mountFx } from './fx.js';
-import { PANELS, RENDER, bindPanel } from './panels.js';
+import { PANELS, RENDER, bindPanel, PANEL_HINT } from './panels.js';
 import { saveDraft, publish, identityOf } from './store.js';
 
 const icon = (d, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -112,7 +112,7 @@ export function openEditor({ profile, list, designs, onPublished }) {
     dlg.querySelectorAll('[data-panel]').forEach(b => b.setAttribute('aria-current', b.dataset.panel === panel ? 'page' : 'false'));
     const y = side.scrollTop;
     const title = PANELS.find(([k]) => k === panel)[1];
-    side.innerHTML = `<h2 class="pe-panel-title">${title}</h2>${RENDER[panel](S, ctx())}`;
+    side.innerHTML = `<header class="pe-panel-head"><h2 class="pe-panel-title">${title}</h2><p>${PANEL_HINT[panel]}</p></header>${RENDER[panel](S, ctx())}`;
     bindPanel(panel, side, api);
     side.scrollTop = y;
   }

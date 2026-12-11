@@ -33,7 +33,7 @@ export const WIDGETS = {
   quote:     { label: 'Citation', hint: 'Une réplique ou une phrase qui te ressemble.', size: 'md', variants: [] },
   gallery:   { label: 'Galerie', hint: 'Jusqu’à 9 images à toi.', size: 'lg', variants: [['grid', 'Mosaïque'], ['strip', 'Bandeau']], max: 9 },
   socials:   { label: 'Réseaux sociaux', hint: 'Tes liens, reconnus automatiquement.', size: 'sm', variants: [] },
-  stats:     { label: 'Statistiques', hint: 'Calculées depuis ton journal.', size: 'lg', variants: [['full', 'Complet'], ['cards', 'Chiffres seuls']] },
+  stats:     { label: 'Statistiques', hint: 'Calculées depuis ton journal.', size: 'lg', variants: [['full', 'Complet'], ['cards', 'Compact']] },
   activity:  { label: 'Activité récente', hint: 'Les derniers titres ajoutés à ton journal.', size: 'xl', variants: [['row', 'Affiches'], ['list', 'Liste']] },
   reviews:   { label: 'Derniers avis', hint: 'Tes derniers avis écrits.', size: 'md', variants: [] },
 };

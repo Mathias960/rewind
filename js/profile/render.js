@@ -207,32 +207,56 @@ const W = {
   },
   stats(w, { list }) {
     const s = stats(list);
-    const num = (v, label, icon, dec = 0) => `<div class="pw-num"><i aria-hidden="true">${icon}</i><b data-to="${v}" data-dec="${dec}">${dec ? (+v).toFixed(dec).replace('.', ',') : v}</b><span>${label}</span></div>`;
-    const IC = {
-      total: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5v4M16 5v4"/></svg>',
-      avg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>',
-      rev: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>',
-      like: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 20.5s-8-4.6-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.1c0 5.8-8 10.4-8 10.4z"/></svg>',
-    };
-    const nums = `<div class="pw-nums">${num(s.total, 'titres', IC.total)}${num(s.avg ? +s.avg.toFixed(1) : 0, 'note moyenne', IC.avg, 1)}${num(s.reviews, 'avis', IC.rev)}${num(s.likes, 'coups de cœur', IC.like)}</div>`;
-    if (w.variant === 'cards' || !s.total) return nums;
-    // donut: conic segments, revealed by a rotating mask
-    let acc = 0;
-    const segs = s.split.map(([, , n, c]) => { const a = acc; acc += n / s.total * 100; return `${c} ${a}% ${acc}%`; }).join(', ');
-    const peak = Math.max(1, ...s.hist);
-    return `${nums}
-      <div class="pw-viz">
-        <div class="pw-donut" style="--segs:${segs}">
-          <div class="pw-donut-in"><b data-to="${s.total}">${s.total}</b><span>au journal</span></div>
-        </div>
-        <ul class="pw-legend">${s.split.map(([, l, n, c]) => `<li style="--c:${c}"><i></i>${l}<b>${n}</b><span>${Math.round(n / s.total * 100)} %</span></li>`).join('')}</ul>
-        <div class="pw-hist" aria-label="Répartition des notes">
-          <p>Notes données <small>${s.rated}</small></p>
-          <div class="pw-hist-bars">${s.hist.map((n, k) => `<i style="--h:${n / peak};--k:${k}" title="${n} × ${((k + 1) / 2).toLocaleString('fr-FR')} étoile${k ? 's' : ''}"></i>`).join('')}</div>
-          <div class="pw-hist-scale"><span>½</span><span>5 ★</span></div>
-        </div>
-        ${s.streak > 1 ? `<p class="pw-streak"><b>${s.streak} jours</b> d’affilée, sa meilleure série</p>` : ''}
+    const fr = (v, d = 0) => (+v).toFixed(d).replace('.', ',');
+    const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
+    // activity calendar: the last 22 weeks, one cell per day (GitHub style)
+    const WEEKS = 22, day = (x) => (x.watched_on || x.created_at || '').slice(0, 10);
+    const count = {};
+    list.forEach(e => { const k = day(e); if (k) count[k] = (count[k] || 0) + 1; });
+    const today = new Date(); today.setHours(12, 0, 0, 0);
+    const start = new Date(today); start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - (WEEKS - 1) * 7);
+    const peak = Math.max(1, ...Object.values(count));
+    const recent = list.filter(e => (today - new Date(day(e))) / 864e5 <= 30).length;
+    let cells = '', months = '', lastM = -1;
+    for (let k = 0; k < WEEKS * 7; k++) {
+      const d = new Date(start); d.setDate(start.getDate() + k);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const n = d > today ? -1 : (count[key] || 0);
+      const lvl = n <= 0 ? n : Math.min(4, Math.ceil(n / peak * 4));
+      cells += `<i class="l${lvl}" style="--k:${k}"${n > 0 ? ` title="${n} titre${n > 1 ? 's' : ''} le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}"` : ''}></i>`;
+      if (k % 7 === 0 && d.getMonth() !== lastM) { months += `<span style="grid-column:${k / 7 + 1}">${d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}</span>`; lastM = d.getMonth(); }
+    }
+    const top = `
+      <div class="st-top">
+        <div class="st-hero"><b data-to="${s.total}">${s.total}</b><span>titre${s.total > 1 ? 's' : ''} au journal</span>${recent ? `<em>+${recent} ces 30 derniers jours</em>` : ''}</div>
+        <div class="st-rate"><b data-to="${s.avg ? +s.avg.toFixed(1) : 0}" data-dec="1">${fr(s.avg, 1)}</b>
+          <span class="st-stars" style="--r:${(s.avg / 5 * 100).toFixed(1)}%" aria-label="${fr(s.avg, 1)} sur 5"><span>${STAR.repeat(5)}</span><span>${STAR.repeat(5)}</span></span>
+          <small>moyenne sur ${s.rated} note${s.rated > 1 ? 's' : ''}</small></div>
+      </div>
+      <div class="st-heat" style="--w:${WEEKS}" aria-label="Activité des 22 dernières semaines">
+        <div class="st-months">${months}</div>
+        <div class="st-cells">${cells}</div>
+        <p class="st-legend"><span>Moins</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>Plus</span></p>
       </div>`;
+    if (w.variant === 'cards' || !s.total) return `<div class="st">${top}</div>`;
+    const hp = Math.max(1, ...s.hist);
+    return `<div class="st">${top}
+      <div class="st-split">
+        <div class="st-bar">${s.split.map(([, l, n, c], k) => `<i style="--c:${c};flex:${n};--k:${k}" title="${l} : ${n}"></i>`).join('')}</div>
+        <ul>${s.split.map(([, l, n, c]) => `<li style="--c:${c}"><i></i>${l}<b>${n}</b></li>`).join('')}</ul>
+      </div>
+      <div class="st-foot">
+        <div class="st-hist" aria-label="Répartition des notes">
+          <span class="st-hist-s">${STAR}</span>
+          <div>${s.hist.map((n, k) => `<i class="${n === hp && n ? 'is-peak' : ''}" style="--h:${n / hp};--k:${k}" title="${n} × ${fr((k + 1) / 2, k % 2 ? 0 : 1)} ★"></i>`).join('')}</div>
+          <span class="st-hist-s">${STAR.repeat(5)}</span>
+        </div>
+        <ul class="st-chips">
+          <li><b data-to="${s.reviews}">${s.reviews}</b> avis</li>
+          <li><b data-to="${s.likes}">${s.likes}</b> coup${s.likes > 1 ? 's' : ''} de cœur</li>
+          ${s.streak > 1 ? `<li class="st-fire"><b data-to="${s.streak}">${s.streak}</b> jours d’affilée</li>` : ''}
+        </ul>
+      </div></div>`;
   },
   activity(w, { list }) {
     const items = list.slice(0, w.data.count);

@@ -145,26 +145,30 @@ function hero(ctx, s) {
     d.views && p.views != null ? [(+p.views).toLocaleString('fr-FR'), +p.views > 1 ? 'vues' : 'vue', true] : null,
   ].filter(Boolean);
   return `
-  <header class="pf-hero${img ? '' : ' pf-hero-plain'}" data-edit="hero">
-    <div class="pf-hero-img" aria-hidden="true">${img ? `<img src="${esc(hq(img, 'original'))}" alt="" style="object-position:50% ${d.hero.y}%" fetchpriority="high">` : ''}</div>
+  <header class="pf-hero${img ? '' : ' pf-hero-plain'}">
+    <div class="pf-banner" data-edit="hero" aria-hidden="true">
+      ${img ? `<img src="${esc(hq(img, 'original'))}" alt="" style="object-position:50% ${d.hero.y}%" fetchpriority="high">` : ''}
+      ${img && d.hero.title ? `<p class="pf-credit">${esc(d.hero.title)}</p>` : ''}
+    </div>
     ${isMe && !preview ? `
     <div class="pf-actions">
       <button type="button" class="pf-btn pf-btn-main" id="editProfileBtn">${I('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>')}Personnaliser</button>
       <button type="button" class="pf-btn pf-btn-icon" id="signOutBtn" aria-label="Se déconnecter" title="Se déconnecter">${I('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>')}</button>
     </div>` : ''}
-    <div class="pf-hero-in pf-wrap">
+    <div class="pf-id pf-wrap">
       <div class="pf-who" data-edit="identity">
-        ${avatarHtml(p)}
+        ${avatarHtml(p, 128)}
         <h1 class="pf-name">${esc(name)}</h1>
         <p class="pf-handle"><span>@${esc(p.username)}</span>${p.pronouns ? `<span>${esc(p.pronouns)}</span>` : ''}${p.status_text ? `<span class="pf-status">${p.status_emoji ? `${esc(p.status_emoji)} ` : ''}${esc(p.status_text)}</span>` : ''}</p>
         ${d.tagline ? `<p class="pf-tag">${esc(d.tagline)}</p>` : ''}
         ${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : ''}
-        <dl class="pf-counts">${counts.map(([n, l, v]) => `<div${v ? ` class="pf-views"${p.id && !isMe && !preview ? ` data-pid="${esc(p.id)}"` : ''}` : ''}><dt>${l}</dt><dd>${n}</dd></div>`).join('')}</dl>
         ${links.length ? `<ul class="pf-links">${links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow ugc" style="--c:${l.color}"><i aria-hidden="true"></i>${esc(l.name)}</a></li>`).join('')}</ul>` : ''}
       </div>
-      ${music(d.music)}
+      <div class="pf-aside">
+        <dl class="pf-counts">${counts.map(([n, l, v]) => `<div${v ? ` class="pf-views"${p.id && !isMe && !preview ? ` data-pid="${esc(p.id)}"` : ''}` : ''}><dt>${l}</dt><dd>${n}</dd></div>`).join('')}</dl>
+        ${music(d.music)}
+      </div>
     </div>
-    ${img && d.hero.title ? `<p class="pf-credit">${esc(d.hero.title)}</p>` : ''}
   </header>`;
 }
 

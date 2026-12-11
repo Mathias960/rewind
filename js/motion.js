@@ -84,6 +84,8 @@ function countUp(root) {
 export function transition(update) {
   if (reduce || !document.startViewTransition) return update();
   const vt = document.startViewTransition(update);
+  // a quick second click skips the first transition: that is expected, not an error
+  vt.ready.catch(() => {}); vt.finished.catch(() => {});
   return vt.updateCallbackDone;
 }
 

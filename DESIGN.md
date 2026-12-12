@@ -30,6 +30,12 @@
 - Pas de boucle décorative infinie (pochette qui tourne, image qui dérive).
 - Toujours respecter `prefers-reduced-motion` (garder les fondus, retirer les déplacements).
 
+## Animations en place
+- L'affiche cliquée s'envole jusqu'à sa place sur la fiche (et revient au retour) : View Transitions, 0,5 s, courbe .77,0,.175,1 (js/motion.js).
+- Le repère de l'onglet actif glisse d'une catégorie à l'autre (0,3 s), déplacé par la même transition.
+- Les images arrivent en fondu (0,4 s) une fois chargées ; cachées seulement si le script tourne (html.js-fade).
+- Pour en ajouter une : elle doit répondre à une action et montrer ce qui a changé.
+
 ## Texte
 - Pas d'étiquette au-dessus du titre, pas de 2e ligne géante en italique pour une simple info (type, année) : elle va dans la ligne de méta.
 - Inter Tight italique seulement pour les sous-titres de page voulus (catalogue). Instrument Serif retiré du site (reste une option de police de la carte de profil).

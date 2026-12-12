@@ -578,6 +578,14 @@ a.card-ranked:hover .rank { -webkit-text-stroke-color: var(--accent); }
 @keyframes vtOut { to { opacity: 0; } }
 @keyframes vtIn { from { opacity: 0; } }
 ::view-transition-old(nav), ::view-transition-new(nav) { animation: none; }
+/* the tab marker slides, the clicked poster flies to the title page (js/motion.js) */
+::view-transition-group(nv-ind), ::view-transition-group(nv-ind-sub) { animation-duration: .3s; animation-timing-function: cubic-bezier(.77,0,.175,1); }
+::view-transition-group(poster) { animation-duration: .5s; animation-timing-function: cubic-bezier(.77,0,.175,1); }
+::view-transition-old(poster), ::view-transition-new(poster) { height: 100%; object-fit: cover; animation-duration: .5s; }
+
+/* images fade in once loaded instead of painting in pieces (html.js-fade is set by js/motion.js) */
+:is(.card-poster, .ct-img, .person-img, .pf-posters a, .hn-img) img, img.m-poster, img.m-backdrop { transition: opacity .4s ease-out; }
+.js-fade :is(.card-poster, .ct-img, .person-img, .pf-posters a, .hn-img) img:not(.ld), .js-fade img.m-poster:not(.ld), .js-fade img.m-backdrop:not(.ld) { opacity: 0; }
 
 /* Top 10: wide artwork cards with an oversized numeral */
 .rail-top10 .rail-track { grid-auto-columns: clamp(300px, 31vw, 470px); gap: 18px; }
@@ -746,7 +754,7 @@ body.landing .view { padding: 0; }
 .stars > span { position: absolute; inset: 0; display: flex; }
 .stars > span svg { flex: 1; height: 100%; }
 .stars-bg { color: #2a2a30; }
-.stars-fg { color: var(--gold); clip-path: inset(0 calc(100% - var(--v) * 20%) 0 0); filter: drop-shadow(0 0 10px rgba(245,184,46,.35)); transition: clip-path .15s var(--ease); }
+.stars-fg { color: var(--gold); clip-path: inset(0 calc(100% - var(--v) * 20%) 0 0); transition: clip-path .15s var(--ease); }
 .stars.hovering .stars-fg { clip-path: inset(0 calc(100% - var(--h) * 20%) 0 0); opacity: .85; }
 .stars input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
 .stars:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 6px; }
@@ -1149,7 +1157,11 @@ body.landing .view { padding: 0; }
 .nv-tabs { position: relative; display: flex; align-items: center; gap: 2px; min-width: 0; }
 .nv-link { position: relative; z-index: 1; display: flex; align-items: center; height: 34px; padding: 0 13px; border-radius: 999px; font: 550 13.5px/1 var(--font); letter-spacing: -.01em; color: var(--muted); white-space: nowrap; transition: color .2s, background-color .2s; }
 .nv-link:hover { color: var(--ink); background: var(--nv-hover); }
-.nv-link.active { color: var(--ink); background: rgba(255,255,255,.12); }
+.nv-link.active { color: var(--ink); }
+/* one marker under the current tab; the page transition slides it to the next tab */
+.nv-ind { position: absolute; z-index: 0; top: 50%; height: 34px; translate: 0 -50%; border-radius: 999px; background: rgba(255,255,255,.12); pointer-events: none; view-transition-name: nv-ind; }
+.nv-ind[hidden] { display: none; }
+.nv-sub .nv-ind { view-transition-name: nv-ind-sub; }
 .nv-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .nv-search { display: flex; align-items: center; height: 40px; width: 260px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid transparent; color: var(--muted); transition: border-color .2s, background .2s, width .35s var(--ease); }
 .nv-search:focus-within { border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.09); width: 330px; }
@@ -1179,7 +1191,7 @@ body.landing .view { padding: 0; }
   --ink: var(--pf-tx); --ink2: color-mix(in srgb, var(--pf-tx) 82%, var(--pf-bg)); --muted: var(--pf-mu); --dim: color-mix(in srgb, var(--pf-mu) 65%, var(--pf-bg));
   --line: var(--pf-ln); --line-hi: color-mix(in srgb, var(--pf-tx) 16%, transparent); --accent: var(--pf-tx);
   border-color: color-mix(in srgb, var(--pf-tx) 12%, transparent); }
-.nav.nav-pf .nv-link.active { background: color-mix(in srgb, var(--pf-tx) 14%, transparent); }
+.nav.nav-pf .nv-ind { background: color-mix(in srgb, var(--pf-tx) 14%, transparent); }
 .nav.nav-pf .nv-search { background: var(--nv-hover); }
 .nav.nav-pf .nv-btn { color: var(--pf-bg); }
 

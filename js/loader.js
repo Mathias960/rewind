@@ -1,6 +1,6 @@
 // The "Rewind" screen: shown once, on the first load of the site, and lifted when the
 // first page and its top image are ready. Later navigations use a plain cross-fade.
-import { transition } from './motion.js';
+import { transition, rendered } from './motion.js';
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 let first = true;
 
@@ -15,6 +15,7 @@ export async function withLoader(update) {
   if (!first) return transition(update);
   first = false;
   await Promise.all([update(), wait(1300)]);   // let the letters finish rising
+  rendered();
   await topImage();
   const el = document.getElementById('loader');
   el?.classList.add('done');

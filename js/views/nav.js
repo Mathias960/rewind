@@ -19,7 +19,7 @@ const ICON = {
 
 export function renderNav() {
   const name = currentUser?.user_metadata?.username || currentUser?.email?.split('@')[0] || 'Profil';
-  const tabs = TABS.map(([href, label]) => `<a href="${href}" class="nv-link">${label}</a>`).join('');
+  const tabs = TABS.map(([href, label]) => `<a href="${href}" class="nv-link">${label}</a>`).join('') + '<i class="nv-ind" aria-hidden="true"></i>';
   return `
   <header class="nav">
     <div class="nv-main">
@@ -78,8 +78,17 @@ export function bindNav(nav) {
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
   };
-  markActive();
-  window.addEventListener('hashchange', markActive);
+  // the marker under the current tab is placed once the page is in place: the page transition
+  // (js/motion.js) then carries it from the old tab to the new one
+  const place = () => nav.querySelectorAll('.nv-tabs').forEach(t => {
+    const a = t.querySelector('.nv-link.active'), ind = t.querySelector('.nv-ind');
+    ind.hidden = !a;
+    if (a) Object.assign(ind.style, { left: `${a.offsetLeft}px`, width: `${a.offsetWidth}px` });
+  });
+  const sync = () => { markActive(); place(); };
+  sync();
+  window.addEventListener('route-rendered', sync);
+  window.addEventListener('resize', place);
 
   nav.querySelector('#navSearch').addEventListener('submit', (e) => {
     e.preventDefault();

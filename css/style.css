@@ -1273,8 +1273,6 @@ body.landing .view { padding: 0; }
 .nv-search input::-webkit-search-cancel-button { display: none; }
 .nv-kbd { font: 600 11px/1 var(--font); color: var(--dim); border: 1px solid var(--line-hi); border-radius: 6px; padding: 3px 6px; margin-right: 4px; }
 .nv-search:focus-within .nv-kbd { display: none; }
-.nv-adv { align-self: stretch; display: grid; place-items: center; width: 38px; margin: 3px; border-radius: 50%; color: var(--muted); transition: color .15s, background .15s; }
-.nv-adv:hover { color: var(--ink); background: var(--nv-hover); }
 /* Journal: the one solid button, like a call to action */
 .nv-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: #09090b; font: 600 13.5px/1 var(--font); white-space: nowrap; transition: background .2s, transform .15s var(--ease); }
 .nv-btn:hover { background: #fff; }
@@ -1327,7 +1325,7 @@ body.landing .view { padding: 0; }
 @media (max-width: 560px) {
   .nv-main { gap: 8px; }
   .nv-search, .nv-search:focus-within { width: auto; flex: 1; min-width: 0; }
-  .nv-adv, .nv-kbd { display: none; }
+  .nv-kbd { display: none; }
   .nv-right { flex: 1; min-width: 0; }
 }
 
@@ -1611,3 +1609,14 @@ body.has-pbar { padding-bottom: 92px; }
 .heat-tip b { font-size: 13px; font-weight: 650; white-space: nowrap; }
 .heat-tip span { font-size: 12.5px; color: #55555c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) { .heat-grid i { animation: none; } }
+
+/* Right side of the pill: search, Journal, avatar, all 40px tall; the avatar alone stands for the profile */
+.nv-right { gap: 8px; }
+.nv-search { width: 230px; }
+.nv-search:focus-within { width: 320px; }
+.nv-kbd { border: 0; background: rgba(255,255,255,.08); color: var(--muted); margin-right: 8px; min-width: 22px; text-align: center; }
+.nv-me { width: 40px; max-width: none; padding: 0; justify-content: center; }
+.nv-me-txt { display: none; }
+.nv-me-av { width: 36px; height: 36px; box-shadow: 0 0 0 1px rgba(255,255,255,.14); transition: box-shadow .25s var(--ease), transform .25s var(--ease); }
+.nv-me:hover { background: none; }
+.nv-me:hover .nv-me-av { box-shadow: 0 0 0 2px var(--nv-solid, #09090b), 0 0 0 3.5px var(--me); transform: scale(1.04); }

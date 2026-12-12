@@ -14,7 +14,6 @@ const TABS = [
 const ICON = {
   search: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   diary: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>',
-  filter: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
   down: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 8v9H8"/></svg>',
 };
 
@@ -31,7 +30,6 @@ export function renderNav() {
           ${ICON.search}
           <input name="q" type="search" placeholder="Rechercher un titre" aria-label="Rechercher un titre" autocomplete="off">
           <kbd class="nv-kbd" aria-hidden="true">/</kbd>
-          <a class="nv-adv" href="#/search" title="Recherche avancée" aria-label="Recherche avancée">${ICON.filter}</a>
         </form>
         <a class="nv-btn" href="#/diary" data-match="#/diary">${ICON.diary}<span>Journal</span></a>
         <a class="nv-me" href="#/me" id="navMe" aria-label="Mon profil">
@@ -57,6 +55,8 @@ async function loadMe(nav) {
   const name = p.display_name || p.username;
   const color = /^#[0-9a-f]{6}$/i.test(p.theme_primary || p.accent || '') ? (p.theme_primary || p.accent) : '#e8173c';
   me.href = `#/u/${encodeURIComponent(p.username)}`;
+  me.title = `${name} (@${p.username})`;
+  me.setAttribute('aria-label', `Mon profil : ${name}`);
   me.style.setProperty('--me', color);
   me.querySelector('.nv-me-av').innerHTML = p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : `<span>${esc(name[0].toUpperCase())}</span>`;
   me.querySelector('.nv-me-txt').innerHTML = `<b>${esc(name)}</b><small>${p.status_text ? `${esc(p.status_emoji || '')} ${esc(p.status_text)}` : `@${esc(p.username)}`}</small>`;

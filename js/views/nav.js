@@ -64,6 +64,10 @@ async function loadMe(nav) {
 
 export function bindNav(nav) {
   loadMe(nav);
+  // the pill turns more solid once the page scrolls under it
+  const solid = () => nav.classList.toggle('scrolled', scrollY > 24);
+  addEventListener('scroll', solid, { passive: true });
+  solid();
   window.addEventListener('profile-updated', () => loadMe(nav));
 
   const markActive = () => {

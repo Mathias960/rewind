@@ -16,7 +16,7 @@
 .pf-banner-plain::after { display: none; }
 .pf-credit { position: absolute; z-index: 1; right: clamp(18px, 4cqi, 56px); bottom: 14px; font-size: 12px; color: color-mix(in srgb, #fff 70%, transparent); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
 .pf-actions { position: absolute; z-index: 2; right: clamp(18px, 4cqi, 56px); top: 16px; display: flex; gap: 8px; }
-.pf-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; font: 600 14px var(--font); cursor: pointer;
+.pf-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; font: 600 14px var(--font); cursor: pointer;
   color: #fff; background: rgba(9,9,11,.5); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(12px); transition: background .2s, transform .1s; }
 .pf-btn:hover { background: rgba(9,9,11,.7); }
 .pf-btn:active { transform: scale(.97); }
@@ -90,7 +90,7 @@
 .pf-links a:hover { translate: 0 -2px; }
 /* desktop: the page is exactly one screen; a long section scrolls inside its own area */
 @media (min-width: 981px) and (min-height: 640px) {
-  .pf:not(.pf-preview) { height: calc(100dvh - var(--nav-h)); min-height: 0; overflow: hidden; }
+  .pf:not(.pf-preview) { height: 100dvh; min-height: 0; overflow: hidden; }
   .pf:not(.pf-preview) .pf-panels { overflow-y: auto; scrollbar-width: thin; padding-right: 6px; }
 }
 .pf-preview [data-edit] { cursor: pointer; }
@@ -246,3 +246,8 @@
 .pf { padding-bottom: 0; }
 .view-bleed:has(> .pf) { padding-bottom: 0; }
 .pf-preview .pf-banner img, .pf-preview .pf-who .pf-av { animation: none; }
+
+/* the banner runs under the floating nav pill */
+.view-bleed:has(> .pf:not(.pf-preview)) { margin-top: calc(-1 * var(--nav-h)); }
+.pf:not(.pf-preview) .pf-banner { height: calc(clamp(120px, 20vh, 200px) + var(--nav-h)); }
+.pf:not(.pf-preview) .pf-actions { top: calc(var(--nav-h) + 4px); }

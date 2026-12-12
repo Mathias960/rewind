@@ -3,9 +3,9 @@
 // generically by the editor. Panels with richer behaviour add a bind() of their own.
 import { esc, hq } from '../utils.js';
 import { typeLabel } from '../views/ui.js';
-import { THEMES, ACCENTS, SECTIONS, KINDS, accentFrom, hexToHsl, hslToHex } from './design.js';
+import { THEMES, ACCENTS, SECTIONS, KINDS, CARD, accentFrom, hexToHsl, hslToHex } from './design.js';
 import { avatarHtml, badges, badgeHtml, heroStyle } from './render.js';
-import { checkFile, resized, upload } from './store.js';
+import { checkFile, resized, upload, uploadVideo } from './store.js';
 import { cropImage } from './crop.js';
 
 /* ── Control builders ─────────────────────────────────────────── */
@@ -21,6 +21,7 @@ const text = (S, path, label, max, ph = '', area = false) => `
   <label class="pe-field"><span class="pe-label">${label}<small data-count-for="${path}">${(at(S, path) || '').length}/${max}</small></span>
     ${area ? `<textarea data-k="${path}" maxlength="${max}" rows="4" placeholder="${esc(ph)}">${esc(at(S, path) || '')}</textarea>`
       : `<input type="text" data-k="${path}" maxlength="${max}" value="${esc(at(S, path) || '')}" placeholder="${esc(ph)}">`}</label>`;
+const chips = (S, path, opts) => `<div class="pe-chips" role="radiogroup">${opts.map(([v, l]) => `<label class="pe-chip"><input type="radio" name="${path}" data-k="${path}" value="${v}"${at(S, path) === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
 const h = (t, sub = '') => `<h3 class="pe-h">${t}${sub ? `<small>${sub}</small>` : ''}</h3>`;
 const grp = (t, sub, body) => `<section class="pe-grp">${h(t, sub)}${body}</section>`;
 const search = (id, ph) => `<div class="pe-search"><input type="search" id="${id}" placeholder="${esc(ph)}" autocomplete="off" aria-label="${esc(ph)}"><ul id="${id}Results"></ul></div>`;
@@ -31,6 +32,7 @@ export const PANEL_HINT = {
   look: 'Le fond de la page et ta couleur.',
   sections: 'Ce que montre ta page, et dans quel ordre.',
   music: 'Un extrait de 30 secondes.',
+  card: 'Une carte en verre sur un fond plein écran, avec effets, musique, j’aime et commentaires.',
 };
 
 /* ── Image picking ───────────────────────────────────────────── */
@@ -62,12 +64,37 @@ export const PANELS = [
   ['look', 'Couleurs', '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-2 0-3 3 0 4-1 3-2 3-4A9 9 0 0 0 12 3z"/>'],
   ['sections', 'Sections', '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'],
   ['music', 'Musique', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'],
+  ['card', 'Carte', '<rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="9" r="2.5"/><path d="M9 15h6M10 18h4"/>'],
 ];
 
 // Images the user already has: backdrops of their favourites and top 5
 const ownBackdrops = (d) => [...new Map([...d.favorites.items, ...d.top5.items].filter(i => i.backdrop).map(i => [i.backdrop, i])).values()].slice(0, 12);
 
 export const RENDER = {
+  card: (S) => {
+    const c = S.design.card, on = S.design.layout === 'card';
+    return `
+    <div class="pe-layouts" role="radiogroup" aria-label="Mise en page">
+      <label class="pe-lay"><input type="radio" name="design.layout" data-k="design.layout" value="page"${on ? '' : ' checked'}><span class="pe-lay-art pe-lay-page" aria-hidden="true"><i></i><i></i><i></i></span><b>Page</b><small>Bannière, onglets, journal</small></label>
+      <label class="pe-lay"><input type="radio" name="design.layout" data-k="design.layout" value="card"${on ? ' checked' : ''}><span class="pe-lay-art pe-lay-card" aria-hidden="true"><i></i></span><b>Carte</b><small>Fond plein écran, carte en verre</small></label>
+    </div>
+    ${on ? `
+    ${grp('Fond', '', `${chips(S, 'design.card.bgType', CARD.bgType)}
+      ${c.bgType === 'image' ? `<div class="pe-row"><button type="button" class="pp-btn pp-btn-main" data-act="card-bg-image">${c.bg ? 'Changer l’image' : 'Envoyer une image'}</button></div><p class="fine">JPG, PNG, WebP ou GIF animé (2 Mo).</p>` : ''}
+      ${c.bgType === 'video' ? `<div class="pe-row"><button type="button" class="pp-btn pp-btn-main" data-act="card-bg-video">${c.bg ? 'Changer la vidéo' : 'Envoyer une vidéo'}</button></div><p class="fine">MP4 ou WebM, 15 Mo au plus. Elle tourne en boucle, sans le son.</p>` : ''}
+      ${c.bgType === 'hero' ? '<p class="fine">L’image choisie dans En-tête.</p>' : ''}
+      ${c.bgType === 'color' ? `<div class="pe-cl" data-color="design.card.bgColor" style="--c:${c.bgColor}"><button type="button" class="pe-cl-btn" aria-expanded="false"><i aria-hidden="true"></i><span><b>Couleur du fond</b><code>${c.bgColor.toUpperCase()}</code></span>${I('<path d="M6 9l6 6 6-6"/>', 14)}</button></div>` : ''}
+      ${range(S, 'design.card.blur', 'Flou', 0, 30, ' px')}${range(S, 'design.card.dim', 'Assombrir', 0, 90, ' %')}${range(S, 'design.card.zoom', 'Zoom', 0, 30, ' %')}`)}
+    ${grp('Carte', '', `${range(S, 'design.card.glass', 'Opacité', 0, 100, ' %')}${range(S, 'design.card.glassBlur', 'Effet verre', 0, 40, ' px')}${range(S, 'design.card.radius', 'Arrondi', 0, 48, ' px')}
+      ${toggle(S, 'design.card.glow', 'Lueur de ta couleur')}${toggle(S, 'design.card.border', 'Contour lumineux')}${toggle(S, 'design.card.tilt', 'Inclinaison 3D', 'La carte suit la souris.')}`)}
+    ${grp('Photo', '', `<span class="pe-label">Contour</span>${chips(S, 'design.card.ring', CARD.ring)}<span class="pe-label">Forme</span>${chips(S, 'design.card.shape', CARD.shape)}`)}
+    ${grp('Nom', '', `<span class="pe-label">Effet</span>${chips(S, 'design.card.nameFx', CARD.nameFx)}<span class="pe-label">Police</span>${chips(S, 'design.card.font', CARD.font)}`)}
+    ${grp('Effets', '', `<span class="pe-label">Particules</span>${chips(S, 'design.card.particles', CARD.particles)}<span class="pe-label">Curseur</span>${chips(S, 'design.card.cursor', CARD.cursor)}
+      ${toggle(S, 'design.card.titleFx', 'Titre animé dans l’onglet', 'Ton @pseudo s’écrit dans l’onglet du navigateur.')}`)}
+    ${grp('Musique', 'Choisie dans l’onglet Musique', `${range(S, 'design.card.volume', 'Volume de départ', 0, 100, ' %')}<p class="fine">Elle démarre à l’arrivée ; si le navigateur bloque le son, au premier clic.</p>`)}
+    ${grp('Visiteurs', '', `${toggle(S, 'design.card.showBadges', 'Afficher mes badges')}${toggle(S, 'design.card.likes', 'J’aime et je n’aime pas')}${toggle(S, 'design.card.comments', 'Commentaires', 'Tu peux supprimer ceux laissés sur ton profil.')}`)}` : '<p class="fine">Passe en Carte pour voir les options : fond vidéo, particules, effets de nom, curseur, commentaires…</p>'}`;
+  },
+
   identity: (S, ctx) => `
     <div class="pe-av-card">${avatarHtml(ctx.identityView(S), 72)}
       <div><b>Ta photo</b><small>Tu pourras la recadrer avant l’envoi.</small>
@@ -235,6 +262,26 @@ export function bindPanel(id, el, api) {
     c.checked ? hidden.delete(c.dataset.badge) : hidden.add(c.dataset.badge);
     api.set('design.badges.hidden', [...hidden]);
   });
+
+  // card background
+  act('card-bg-image', async () => {
+    const file = await pickFile('image/png,image/jpeg,image/webp,image/gif');
+    if (!file) return;
+    const bad = checkFile(file, { gif: true });
+    if (bad) return api.toast(bad, 'err');
+    try { api.busy(true, 'Envoi de l’image…'); const u = await upload(api.userId, await resized(file, 2560), 'cardbg'); api.set('design.card.bg', u, { panel: true }); }
+    catch (e) { api.toast(e.message || 'Cette image ne peut pas être utilisée.', 'err'); }
+    finally { api.busy(false); }
+  });
+  act('card-bg-video', async () => {
+    const file = await pickFile('video/mp4,video/webm');
+    if (!file) return;
+    try { api.busy(true, 'Envoi de la vidéo…'); api.set('design.card.bg', await uploadVideo(api.userId, file), { panel: true }); }
+    catch (e) { api.toast(e.message, 'err'); }
+    finally { api.busy(false); }
+  });
+  const bgType = el.querySelectorAll('[data-k="design.card.bgType"]');
+  bgType.forEach(r => r.addEventListener('change', () => api.set('design.card.bg', '', { panel: true })));
 
   // music
   act('music-clear', () => api.mutate(d => { d.music = null; }));

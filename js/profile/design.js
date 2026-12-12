@@ -26,6 +26,17 @@ export const SECTIONS = {
   badges:    { label: 'Badges', hint: 'Gagnés en remplissant ton journal.', side: true },
   quote:     { label: 'Citation', hint: 'Une réplique qui te ressemble.', side: true },
 };
+// The "card" layout: one glass card over a full-screen background, like a bio-link page.
+// Each option: [value, label]. The first one is the default.
+export const CARD = {
+  bgType: [['hero', 'Image d’en-tête'], ['image', 'Mon image'], ['video', 'Ma vidéo'], ['color', 'Couleur']],
+  nameFx: [['none', 'Aucun'], ['glow', 'Lueur'], ['rainbow', 'Arc-en-ciel'], ['shine', 'Reflet'], ['sparkle', 'Étincelles'], ['typewriter', 'Machine à écrire'], ['glitch', 'Glitch']],
+  ring: [['glow', 'Lueur'], ['none', 'Aucun'], ['orbit', 'Orbite'], ['halo', 'Halo'], ['pulse', 'Pulsation']],
+  particles: [['none', 'Aucune'], ['stars', 'Étoiles'], ['snow', 'Neige'], ['rain', 'Pluie'], ['embers', 'Braises'], ['petals', 'Pétales'], ['fireflies', 'Lucioles']],
+  cursor: [['none', 'Normal'], ['trail', 'Traînée'], ['sparkle', 'Étincelles'], ['ring', 'Anneau']],
+  font: [['geist', 'Geist'], ['serif', 'Instrument Serif'], ['grotesk', 'Space Grotesk'], ['mono', 'JetBrains Mono'], ['pixel', 'Pixel']],
+  shape: [['circle', 'Rond'], ['squircle', 'Arrondi'], ['square', 'Carré']],
+};
 const ORDER = ['now', 'favorites', 'top5', 'journal', 'reviews', 'gallery', 'stats', 'badges', 'quote'];
 
 export function defaults() {
@@ -44,6 +55,16 @@ export function defaults() {
     quote: { text: '', author: '' },
     gallery: { images: [] },
     badges: { hidden: [] },
+    layout: 'page',
+    card: cardDefaults(),
+  };
+}
+export function cardDefaults() {
+  return {
+    bgType: 'hero', bg: '', bgColor: '#101014', blur: 0, dim: 35, zoom: 0,
+    glass: 35, glassBlur: 18, radius: 28, glow: true, tilt: true, border: true,
+    nameFx: 'glow', ring: 'glow', particles: 'none', cursor: 'none', font: 'geist', shape: 'circle',
+    showBadges: true, likes: true, comments: false, titleFx: true, volume: 40,
   };
 }
 
@@ -95,6 +116,26 @@ export function normalise(raw) {
     quote: { text: str(r.quote?.text, 400), author: str(r.quote?.author, 80) },
     gallery: { images: (Array.isArray(r.gallery?.images) ? r.gallery.images : []).filter(u => typeof u === 'string' && UPLOAD.test(u)).slice(0, 9) },
     badges: { hidden: Array.isArray(r.badges?.hidden) ? r.badges.hidden.filter(x => typeof x === 'string').slice(0, 20) : [] },
+    layout: r.layout === 'card' ? 'card' : 'page',
+    card: card(r.card),
+  };
+}
+
+const VIDEO = /^https:\/\/mlyvhtsnwxerobosdyuy\.supabase\.co\/storage\/v1\/object\/public\/media\/[^\s"']+\.(mp4|webm)$/;
+const pick = (v, key) => (CARD[key].some(([k]) => k === v) ? v : CARD[key][0][0]);
+function card(raw) {
+  const c = raw && typeof raw === 'object' ? raw : {}, d = cardDefaults();
+  const bgType = pick(c.bgType, 'bgType');
+  const bg = bgType === 'video' ? (VIDEO.test(c.bg || '') ? c.bg : '') : bgType === 'image' ? (UPLOAD.test(c.bg || '') || POSTER.test(c.bg || '') ? c.bg : '') : '';
+  return {
+    bgType, bg, bgColor: HEX.test(c.bgColor || '') ? c.bgColor.toLowerCase() : d.bgColor,
+    blur: num(c.blur, 0, 30, d.blur), dim: num(c.dim, 0, 90, d.dim), zoom: num(c.zoom, 0, 30, d.zoom),
+    glass: num(c.glass, 0, 100, d.glass), glassBlur: num(c.glassBlur, 0, 40, d.glassBlur), radius: num(c.radius, 0, 48, d.radius),
+    glow: bool(c.glow, d.glow), tilt: bool(c.tilt, d.tilt), border: bool(c.border, d.border),
+    nameFx: pick(c.nameFx, 'nameFx'), ring: pick(c.ring, 'ring'), particles: pick(c.particles, 'particles'),
+    cursor: pick(c.cursor, 'cursor'), font: pick(c.font, 'font'), shape: pick(c.shape, 'shape'),
+    showBadges: bool(c.showBadges, d.showBadges), likes: bool(c.likes, d.likes), comments: bool(c.comments, d.comments),
+    titleFx: bool(c.titleFx, d.titleFx), volume: num(c.volume, 0, 100, d.volume),
   };
 }
 

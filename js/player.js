@@ -91,14 +91,15 @@ function ensureBar() {
   bar.setAttribute('aria-label', 'Lecteur de musique');
   bar.innerHTML = `
     <div class="pbar-in">
-      <a class="pbar-now"><img alt=""><span><b></b><small></small></span></a>
+      <a class="pbar-now"><img alt=""></a>
       <div class="pbar-mid">
-        <div class="pbar-ctrl">
-          <button type="button" data-p="prev" aria-label="Titre précédent">${svg('prev', 16)}</button>
-          <button type="button" data-p="toggle" class="pbar-play" aria-label="Lecture">${svg('play', 18)}</button>
-          <button type="button" data-p="next" aria-label="Titre suivant">${svg('next', 16)}</button>
-        </div>
+        <p class="pbar-txt"><b></b><small></small></p>
         <div class="pbar-seek"><span data-t>0:00</span><div class="pbar-track" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="100"><i></i></div><span data-d>0:30</span></div>
+      </div>
+      <div class="pbar-ctrl">
+        <button type="button" data-p="prev" aria-label="Titre précédent">${svg('prev', 15)}</button>
+        <button type="button" data-p="toggle" class="pbar-play" aria-label="Lecture">${svg('play', 17)}</button>
+        <button type="button" data-p="next" aria-label="Titre suivant">${svg('next', 15)}</button>
       </div>
       <div class="pbar-side">
         <label class="pbar-vol">${svg('vol', 16)}<input type="range" min="0" max="100" aria-label="Volume"></label>
@@ -131,9 +132,14 @@ function paint() {
   const now = bar.querySelector('.pbar-now');
   if (t.href) now.href = t.href; else now.removeAttribute('href');
   const img = now.querySelector('img');
-  if (img.getAttribute('src') !== (t.cover || '')) img.src = t.cover || '';
-  now.querySelector('b').textContent = t.title;
-  now.querySelector('small').textContent = t.artist;
+  if (img.getAttribute('src') !== (t.cover || '')) {
+    img.src = t.cover || '';
+    // the bar takes the colour of the cover
+    bar.style.removeProperty('--pb');
+    if (t.cover) import('./profile/design.js').then(m => m.accentFrom(t.cover)).then(c => { if (c && S.queue[S.i] === t) bar.style.setProperty('--pb', c); });
+  }
+  bar.querySelector('.pbar-txt b').textContent = t.title;
+  bar.querySelector('.pbar-txt small').textContent = t.artist;
   bar.querySelector('.pbar-play').innerHTML = svg(audio.paused ? 'play' : 'pause', 18);
   bar.querySelector('.pbar-play').setAttribute('aria-label', audio.paused ? 'Lecture' : 'Pause');
   bar.querySelector('[data-p="prev"]').disabled = S.i <= 0 && S.queue.length < 2;

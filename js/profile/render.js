@@ -4,6 +4,7 @@ import { esc, hq } from '../utils.js';
 import { typeLabel } from '../views/ui.js';
 import { heatmap } from '../heat.js';
 import { cssVars, SECTIONS } from './design.js';
+import { cardHtml } from './card.js';
 
 /* ── Shared bits ─────────────────────────────────────────────── */
 const STAR = '<svg viewBox="-2.5 -2.5 29 29" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
@@ -137,6 +138,7 @@ function banner(ctx) {
       ${img ? `<img src="${esc(hq(img, 'original'))}" alt="" style="${heroStyle(d.hero)}" fetchpriority="high">` : ''}
       ${img && d.hero.title ? `<p class="pf-credit">${esc(d.hero.title)}</p>` : ''}
     </div>
+    ${ctx.full ? `<button type="button" class="pf-btn pc-back" data-pc-card>${I('<path d="M15 18l-6-6 6-6"/>')}Vue carte</button>` : ''}
     ${isMe && !preview ? `
     <div class="pf-actions">
       <button type="button" class="pf-btn pf-btn-main" id="editProfileBtn">${I('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>')}Personnaliser</button>
@@ -253,6 +255,7 @@ const COUNT = { favorites: (c) => c.d.favorites.items.length, journal: (c) => c.
 // ctx: { p: identity, d: design, list: entries, isMe, preview, selected }
 export function pageHtml(ctx) {
   const { d, p, list, preview } = ctx;
+  if (d.layout === 'card' && !ctx.full) return cardHtml(ctx);
   const c = { ...ctx, bs: badges(p, list).filter(([k]) => !d.badges.hidden.includes(k)) };
   // a section with nothing in it is left out, except in the editor where it shows how to fill it
   // the former side sections (stats, badges, quote) come after the others

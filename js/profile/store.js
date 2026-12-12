@@ -100,6 +100,15 @@ export async function resized(file, maxW) {
   return encode((ctx, w, h) => ctx.drawImage(bmp, 0, 0, w, h), bmp.width * k, bmp.height * k);
 }
 
+export async function uploadVideo(userId, file) {
+  if (!['video/mp4', 'video/webm'].includes(file.type)) throw new Error('Formats acceptés : MP4 ou WebM.');
+  if (file.size > 15 * 1024 * 1024) throw new Error('Cette vidéo dépasse 15 Mo. Raccourcis-la ou compresse-la.');
+  const path = `${userId}/bg-${Date.now()}.${file.type === 'video/webm' ? 'webm' : 'mp4'}`;
+  const { error } = await sb().storage.from('media').upload(path, file, { contentType: file.type, cacheControl: '31536000' });
+  if (error) throw new Error(`L’envoi a échoué : ${error.message}`);
+  return sb().storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+
 export async function upload(userId, blob, kind) {
   const ext = blob.type === 'image/gif' ? 'gif' : 'webp';
   const path = `${userId}/${kind}-${Date.now()}.${ext}`;

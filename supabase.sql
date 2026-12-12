@@ -141,3 +141,8 @@ alter table public.entries add constraint entries_review_len check (review is nu
 
 -- v10 (applied): profile views counter. profiles.views, trigger protect_profile_views (only
 -- bump_profile_view may change it), bump_profile_view(uuid) security definer, owner visits ignored.
+
+-- v11 (applied): card profile layout. Bucket "media" (public, 15 MB, video/mp4|webm, owner folder
+-- policies like avatars). profile_likes (profile_id, user_id, value ±1; own rows only, no self vote).
+-- profile_comments (body 1..280; insert as self, delete by author or profile owner; trigger
+-- comment_rate_limit: one comment per 15 s per author). Design JSON gains layout + card (no check change).

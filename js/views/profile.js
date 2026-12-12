@@ -5,6 +5,8 @@ import { loadDesigns } from '../profile/store.js';
 
 let page = null; // what the editor needs, kept from the last render
 let shown = null; // design on screen, for the live effects
+let wantFull = null;
+let pid = null, mine = false, uname = ''; // a card profile asked to show its full page once
 
 export async function renderProfile(username) {
   const { data: profile } = await window.supabase.from('profiles').select('*').eq('username', username).maybeSingle();
@@ -19,12 +21,17 @@ export async function renderProfile(username) {
   const d = designs.published;
   page = isMe ? { profile, list, designs } : null;
   shown = d;
-  return pageHtml({ p: profile, d, list, isMe });
+  pid = profile.id; mine = isMe; uname = profile.username;
+  const full = d.layout === 'card' && wantFull === profile.username;
+  wantFull = null;
+  return pageHtml({ p: profile, d, list, isMe, full });
 }
 
 export function bindProfile(view, rerender) {
   const root = view.querySelector('.pf');
-  if (root && shown) import('../profile/fx.js').then(({ mountProfile }) => mountProfile(root, shown));
+  if (root && shown) import('../profile/fx.js').then(({ mountProfile }) => mountProfile(root, shown, { profileId: pid, isMe: mine, me: currentUser?.id || null }));
+  view.querySelector('[data-pc-full]')?.addEventListener('click', () => { wantFull = uname; rerender?.(); });
+  view.querySelector('[data-pc-card]')?.addEventListener('click', () => rerender?.());
   // the bar at the top takes this profile's colours until the next page
   const nav = document.querySelector('#rewind-nav .nav');
   if (nav && root) {

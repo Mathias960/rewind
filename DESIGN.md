@@ -13,7 +13,7 @@
 ## Interdit (tics de site IA)
 - Titres découpés mot par mot qui montent, flou qui se dissipe (`filter: blur` en entrée).
 - Inclinaison 3D au survol, reflets qui suivent la souris, halos flous animés (aurora, glow).
-- Verre dépoli (`backdrop-filter`) en décoration : seulement sur une barre qui passe au-dessus du contenu.
+- Verre dépoli (`backdrop-filter`) en décoration : seulement sur une barre qui passe au-dessus du contenu (la barre en pilule flottante reste : choix de l'utilisateur, 2026-12-12).
 - Pastilles avec point vert, étiquettes en majuscules espacées au-dessus des titres, numérotation 01/02/03.
 - Grilles de cartes arrondies identiques avec la même ombre partout.
 - Particules, curseurs, glitch, scintillements, écran « clique pour entrer ».

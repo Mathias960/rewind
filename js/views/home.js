@@ -13,7 +13,7 @@ export async function renderHome() {
   ]);
 
   return `
-  ${await hero(heroItems, 'Tendance aujourd’hui')}
+  ${await hero(heroItems)}
   <div class="shelves">
     ${rail('Top 10 des films cette semaine', 'list:trending-film', { top10: true })}
     ${rail(`Le genre du jour : ${genreOfDay()[1]}`, 'list:genre-day', { sub: 'Un nouveau genre chaque jour' })}

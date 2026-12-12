@@ -134,7 +134,7 @@ function bindArrows(sec) {
 }
 
 /* ── Hero: rotating backdrops with a picker list ─────────────────── */
-export async function hero(items, kicker) {
+export async function hero(items) {
   const { bestBackdrop } = await import('../api/tmdb.js');
   const picked = await Promise.all(items.filter(i => i.backdrop).slice(0, 10).map(async (i) => {
     const b = await bestBackdrop(i.type, i.id);
@@ -148,11 +148,10 @@ export async function hero(items, kicker) {
     <article class="hero-slide${i === 0 ? ' on' : ''}" data-i="${i}" ${i ? 'aria-hidden="true"' : ''}>
       <img class="hero-img" src="${esc(s.backdrop)}" alt="" ${i ? 'fetchpriority="low"' : 'fetchpriority="high"'} decoding="async">
       <div class="hero-copy">
-        <p class="hero-kicker">${esc(kicker)}</p>
-        <h1 class="hero-title">${esc(s.title)}<span class="hero-alt">${esc([typeLabel(s.type), s.year].filter(Boolean).join(', '))}</span></h1>
-        ${s.score ? `<p class="hero-meta">${scoreBadge(s.score)}<span>sur TMDB</span></p>` : ''}
+        <h1 class="hero-title">${esc(s.title)}</h1>
+        <p class="hero-meta"><span>${esc([typeLabel(s.type), s.year].filter(Boolean).join(', '))}</span>${s.score ? `${scoreBadge(s.score)}<span>sur TMDB</span>` : ''}</p>
         ${s.overview ? `<p class="hero-overview">${esc(s.overview)}</p>` : ''}
-        <a class="btn-light" href="#/m/${esc(s.type)}/${esc(String(s.id))}" ${i ? 'tabindex="-1"' : ''}>Voir la fiche<span class="btn-dot" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="btn-light" href="#/m/${esc(s.type)}/${esc(String(s.id))}" ${i ? 'tabindex="-1"' : ''}>Voir la fiche</a>
       </div>
     </article>`).join('')}
     <div class="hero-next" role="group" aria-label="Choisir un titre">

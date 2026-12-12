@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rewind</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Inter+Tight:ital,wght@1,300..500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Inter+Tight:ital,wght@1,300..500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/profile.css">
   <link rel="stylesheet" href="css/card.css">
@@ -24,12 +24,10 @@
     import { SUPABASE_URL, SUPABASE_ANON_KEY } from './js/config.js';
     import { initRouter } from './js/router.js';
     import { initAuth } from './js/auth.js';
-    import { initMotion } from './js/motion.js';
 
     window.supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     await initAuth();
     await initRouter();
-    initMotion();
   </script>
 </body>
 </html>

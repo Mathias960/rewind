@@ -101,7 +101,7 @@ export function cardHtml({ p, d, list, isMe, preview }) {
 
 /* ── Live part ────────────────────────────────────────────────── */
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FONTS = { grotesk: 'Space+Grotesk:wght@400..700', mono: 'JetBrains+Mono:wght@400..700', pixel: 'Pixelify+Sans:wght@400..700' };
+const FONTS = { serif: 'Instrument+Serif:ital@0;1', grotesk: 'Space+Grotesk:wght@400..700', mono: 'JetBrains+Mono:wght@400..700', pixel: 'Pixelify+Sans:wght@400..700' };
 
 export function mountCard(root, d, { preview = false, profileId, isMe = false, me = null } = {}) {
   const c = d.card;

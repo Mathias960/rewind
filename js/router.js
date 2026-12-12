@@ -9,7 +9,8 @@ import { renderDiary, bindDiary } from './views/diary.js';
 import { renderCatalog } from './views/catalog.js';
 import { renderNav, bindNav } from './views/nav.js';
 import { bindUI, card } from './views/ui.js';
-import { transition, toTop } from './motion.js';
+import { toTop } from './motion.js';
+import { withLoader } from './loader.js';
 
 const app = document.getElementById('app');
 
@@ -19,8 +20,8 @@ function getRoute() {
   return { path: hash, parts };
 }
 
-// Each navigation renders inside a view transition (cross-fade) when supported
-function route() { return transition(render); }
+// Each navigation renders behind the Rewind curtain (js/loader.js)
+function route() { return withLoader(render); }
 
 async function render() {
   const { path, parts } = getRoute();

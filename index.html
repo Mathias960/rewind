@@ -12,12 +12,11 @@
   <link rel="stylesheet" href="css/profile.css">
 </head>
 <body>
-  <div id="app">
-    <div id="loader" class="loader-screen" role="status" aria-label="Chargement">
-      <div class="loader-word" aria-hidden="true"><span>R</span><span>e</span><span>w</span><span>i</span><span>n</span><span>d</span></div>
-      <div class="loader-bar" aria-hidden="true"><i></i></div>
-    </div>
+  <div id="loader" class="loader-screen" role="status" aria-label="Chargement">
+    <div class="loader-word" aria-hidden="true"><span>R</span><span>e</span><span>w</span><span>i</span><span>n</span><span>d</span></div>
+    <div class="loader-bar" aria-hidden="true"><i></i></div>
   </div>
+  <div id="app"></div>
 
   <script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
@@ -30,10 +29,6 @@
     await initAuth();
     await initRouter();
     initMotion();
-
-    const loader = document.getElementById('loader');
-    loader?.classList.add('done');
-    setTimeout(() => loader?.remove(), 1100);
   </script>
 </body>
 </html>
